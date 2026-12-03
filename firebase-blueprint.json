@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "Company": {
+      "title": "Company",
+      "description": "Multi-tenant business workspace created and owned by a verified user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerEmail": { "type": "string", "format": "email", "maxLength": 200 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "industry": { "type": "string", "enum": ["retail", "ecommerce", "production", "services", "wholesale", "other"] },
+        "phone": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 400 },
+        "taxId": { "type": "string", "maxLength": 64 },
+        "orderPrefix": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ownerEmail", "name", "industry", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product or service item in a company catalog.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "price": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "trackStock": { "type": "boolean" },
+        "description": { "type": "string", "maxLength": 1000 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "companyId", "name", "category", "unit", "price", "active", "createdAt", "updatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Company customer record with PII isolated strictly to the company owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "type": { "type": "string", "enum": ["individual", "company", "partner", "wholesale"] },
+        "company": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 400 },
+        "email": { "type": "string", "maxLength": 160 },
+        "telegram": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "companyId", "name", "type", "phone", "createdAt", "updatedAt"]
+    },
+    "Courier": {
+      "title": "Courier",
+      "description": "Delivery courier or fulfillment specialist assigned to company orders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "vehicle": { "type": "string", "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "companyId", "name", "phone", "active", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with catalog line items, delivery/due date, payments, and fulfillment status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 200 },
+        "contactName": { "type": "string", "maxLength": 160 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 400 },
+        "dueDate": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "dueTime": { "type": "string", "maxLength": 20 },
+        "source": { "type": "string", "enum": ["direct", "website", "instagram_tg", "marketplace", "avito", "b2b", "other"] },
+        "externalOrderId": { "type": "string", "maxLength": 80 },
+        "channelCommissionPercent": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "courierId": { "type": "string", "maxLength": 128 },
+        "courierName": { "type": "string", "maxLength": 120 },
+        "courierPhone": { "type": "string", "maxLength": 40 },
+        "managerId": { "type": "string", "maxLength": 128 },
+        "managerName": { "type": "string", "maxLength": 120 },
+        "managerPhone": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["new", "confirmed", "in_progress", "shipped", "completed", "cancelled"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "prepaid_50", "partial", "paid", "invoiced", "refunded"] },
+        "paidAmount": { "type": "number" },
+        "paymentHistory": { "type": "array" },
+        "lastPaymentSyncAt": { "type": "string", "maxLength": 64 },
+        "items": { "type": "array" },
+        "discountPercent": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "internalNotes": { "type": "string", "maxLength": 2000 },
+        "externalCrmId": { "type": "string", "maxLength": 128 },
+        "externalCrmName": { "type": "string", "maxLength": 80 },
+        "lastCrmSyncAt": { "type": "string", "maxLength": 64 },
+        "orderCreatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "companyId",
+        "orderNumber",
+        "dueDate",
+        "source",
+        "status",
+        "paymentStatus",
+        "paidAmount",
+        "items",
+        "paymentHistory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Order-linked or general operating expense for a company.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "category": { "type": "string", "enum": ["cogs", "staff", "logistics", "marketing", "marketplace_fee", "packaging", "rent", "other"] },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "amount": { "type": "number" },
+        "paidBy": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "companyId", "date", "category", "description", "amount", "createdAt", "updatedAt"]
+    },
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "Telegram notifications, CRM webhooks, payment sync, and managers list for a company.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "telegram": { "type": "object" },
+        "crms": { "type": "array" },
+        "paymentSyncProvider": { "type": "string", "enum": ["yookassa", "tinkoff", "sber", "manual_crm"] },
+        "paymentSyncAuto": { "type": "boolean" },
+        "lastGlobalPaymentSyncAt": { "type": "string", "maxLength": 64 },
+        "managers": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "telegram", "crms", "paymentSyncProvider", "paymentSyncAuto", "createdAt", "updatedAt"]
+    },
+    "SyncLog": {
+      "title": "SyncLog",
+      "description": "Audit log entry for Telegram notifications, CRM syncs, and payment checks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "channel": { "type": "string", "enum": ["telegram", "amocrm", "bitrix24", "retailcrm", "custom_webhook", "payment_sync", "incoming_webhook"] },
+        "direction": { "type": "string", "enum": ["outbound", "inbound"] },
+        "status": { "type": "string", "enum": ["success", "simulated", "error"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "orderId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "companyId", "timestamp", "channel", "direction", "status", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Root multi-tenant company workspace document owned by a verified user."
+    },
+    "/companies/{companyId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Products and services catalog belonging to the company."
+    },
+    "/companies/{companyId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with line items, status, payments, and delivery info."
+    },
+    "/companies/{companyId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Company customer directory with PII isolated to owner."
+    },
+    "/companies/{companyId}/couriers/{courierId}": {
+      "schema": { "$ref": "#/entities/Courier" },
+      "description": "Delivery couriers and fulfillment specialists directory."
+    },
+    "/companies/{companyId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Order-linked and operating expenses."
+    },
+    "/companies/{companyId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CompanySettings" },
+      "description": "Company integration, Telegram, and manager settings."
+    },
+    "/companies/{companyId}/syncLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SyncLog" },
+      "description": "Integration and notification audit logs."
+    }
+  }
+}

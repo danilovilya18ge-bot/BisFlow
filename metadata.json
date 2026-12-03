@@ -1,0 +1,8 @@
+{
+  "name": "BisFlow",
+  "description": "CRM для малых бизнесов\n",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

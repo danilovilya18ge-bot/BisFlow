@@ -1,0 +1,468 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() &&
+        ('email_verified' in request.auth.token) &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptNum(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isCompanyOwner(companyId) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/companies/$(companyId)) &&
+        get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCompany(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['id', 'ownerId', 'ownerEmail', 'name', 'industry', 'createdAt', 'updatedAt']) &&
+        k.hasOnly([
+          'id', 'ownerId', 'ownerEmail', 'name', 'industry',
+          'phone', 'email', 'address', 'taxId', 'orderPrefix',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isStr(data.ownerEmail, 3, 200) &&
+        isStr(data.name, 1, 120) &&
+        data.industry in ['retail', 'ecommerce', 'production', 'services', 'wholesale', 'other'] &&
+        isOptStr(data, 'phone', 60) &&
+        isOptStr(data, 'email', 160) &&
+        isOptStr(data, 'address', 400) &&
+        isOptStr(data, 'taxId', 64) &&
+        isOptStr(data, 'orderPrefix', 16) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['id', 'ownerId', 'companyId', 'name', 'category', 'unit', 'price', 'active', 'createdAt', 'updatedAt']) &&
+        k.hasOnly([
+          'id', 'ownerId', 'companyId', 'sku', 'name', 'category', 'unit',
+          'price', 'costPrice', 'stock', 'trackStock', 'description',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.companyId) &&
+        isOptStr(data, 'sku', 64) &&
+        isStr(data.name, 1, 200) &&
+        isStr(data.category, 1, 100) &&
+        isStr(data.unit, 1, 24) &&
+        data.price is number && data.price >= 0 && data.price <= 100000000 &&
+        isOptNum(data, 'costPrice', 0, 100000000) &&
+        isOptNum(data, 'stock', -1000000, 100000000) &&
+        (!('trackStock' in data) || data.trackStock is bool) &&
+        isOptStr(data, 'description', 1000) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClient(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['id', 'ownerId', 'companyId', 'name', 'type', 'phone', 'createdAt', 'updatedAt']) &&
+        k.hasOnly([
+          'id', 'ownerId', 'companyId', 'name', 'type', 'company', 'phone',
+          'address', 'email', 'telegram', 'notes', 'clientCreatedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.companyId) &&
+        isStr(data.name, 1, 160) &&
+        data.type in ['individual', 'company', 'partner', 'wholesale'] &&
+        isOptStr(data, 'company', 160) &&
+        isStr(data.phone, 1, 40) &&
+        isOptStr(data, 'address', 400) &&
+        isOptStr(data, 'email', 160) &&
+        isOptStr(data, 'telegram', 100) &&
+        isOptStr(data, 'notes', 1000) &&
+        isOptStr(data, 'clientCreatedAt', 64) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCourier(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['id', 'ownerId', 'companyId', 'name', 'phone', 'active', 'createdAt', 'updatedAt']) &&
+        k.hasOnly([
+          'id', 'ownerId', 'companyId', 'name', 'phone', 'vehicle',
+          'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.companyId) &&
+        isStr(data.name, 1, 120) &&
+        isStr(data.phone, 1, 40) &&
+        isOptStr(data, 'vehicle', 120) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderOptional(d) {
+      return isOptStr(d, 'clientId', 128) &&
+        isOptStr(d, 'clientName', 200) &&
+        isOptStr(d, 'contactName', 160) &&
+        isOptStr(d, 'contactPhone', 40) &&
+        isOptStr(d, 'address', 400) &&
+        isOptStr(d, 'dueTime', 20) &&
+        isOptStr(d, 'externalOrderId', 80) &&
+        isOptNum(d, 'channelCommissionPercent', 0, 100) &&
+        isOptNum(d, 'deliveryFee', 0, 100000000) &&
+        isOptStr(d, 'courierId', 128) &&
+        isOptStr(d, 'courierName', 120) &&
+        isOptStr(d, 'courierPhone', 40) &&
+        isOptStr(d, 'managerId', 128) &&
+        isOptStr(d, 'managerName', 120) &&
+        isOptStr(d, 'managerPhone', 40) &&
+        isOptStr(d, 'lastPaymentSyncAt', 64) &&
+        isOptNum(d, 'discountPercent', 0, 100) &&
+        isOptStr(d, 'notes', 2000) &&
+        isOptStr(d, 'internalNotes', 2000) &&
+        isOptStr(d, 'externalCrmId', 128) &&
+        isOptStr(d, 'externalCrmName', 80) &&
+        isOptStr(d, 'lastCrmSyncAt', 64) &&
+        isOptStr(d, 'orderCreatedAt', 64);
+    }
+
+    function isValidOrder(data) {
+      let k = data.keys().toSet();
+      return k.hasAll([
+        'id', 'ownerId', 'companyId', 'orderNumber', 'dueDate',
+        'source', 'status', 'paymentStatus', 'paidAmount',
+        'items', 'paymentHistory', 'createdAt', 'updatedAt'
+      ]) &&
+        k.hasOnly([
+          'id', 'ownerId', 'companyId', 'orderNumber', 'clientId', 'clientName',
+          'contactName', 'contactPhone', 'address', 'dueDate', 'dueTime',
+          'source', 'externalOrderId', 'channelCommissionPercent', 'deliveryFee',
+          'courierId', 'courierName', 'courierPhone',
+          'managerId', 'managerName', 'managerPhone',
+          'status', 'paymentStatus', 'paidAmount', 'paymentHistory', 'lastPaymentSyncAt',
+          'items', 'discountPercent', 'notes', 'internalNotes',
+          'externalCrmId', 'externalCrmName', 'lastCrmSyncAt', 'orderCreatedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.companyId) &&
+        isStr(data.orderNumber, 1, 40) &&
+        isStr(data.dueDate, 1, 20) &&
+        data.source in ['direct', 'website', 'instagram_tg', 'marketplace', 'avito', 'b2b', 'other'] &&
+        data.status in ['new', 'confirmed', 'in_progress', 'shipped', 'completed', 'cancelled'] &&
+        data.paymentStatus in ['unpaid', 'prepaid_50', 'partial', 'paid', 'invoiced', 'refunded'] &&
+        data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 100000000 &&
+        data.paymentHistory is list && data.paymentHistory.size() <= 50 &&
+        (data.paymentHistory.size() == 0 || data.paymentHistory[0] is map) &&
+        data.items is list && data.items.size() <= 150 &&
+        (data.items.size() == 0 || data.items[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        isValidOrderOptional(data);
+    }
+
+    function isValidExpense(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['id', 'ownerId', 'companyId', 'date', 'category', 'description', 'amount', 'createdAt', 'updatedAt']) &&
+        k.hasOnly([
+          'id', 'ownerId', 'companyId', 'orderId', 'date', 'category',
+          'description', 'amount', 'paidBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.companyId) &&
+        isOptStr(data, 'orderId', 128) &&
+        isStr(data.date, 1, 20) &&
+        data.category in ['cogs', 'staff', 'logistics', 'marketing', 'marketplace_fee', 'packaging', 'rent', 'other'] &&
+        isStr(data.description, 1, 300) &&
+        data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+        isOptStr(data, 'paidBy', 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['ownerId', 'companyId', 'telegram', 'crms', 'paymentSyncProvider', 'paymentSyncAuto', 'createdAt', 'updatedAt']) &&
+        k.hasOnly([
+          'ownerId', 'companyId', 'telegram', 'crms', 'paymentSyncProvider',
+          'paymentSyncAuto', 'lastGlobalPaymentSyncAt', 'managers',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.companyId) &&
+        data.telegram is map &&
+        data.crms is list && data.crms.size() <= 20 &&
+        (data.crms.size() == 0 || data.crms[0] is map) &&
+        data.paymentSyncProvider in ['yookassa', 'tinkoff', 'sber', 'manual_crm'] &&
+        data.paymentSyncAuto is bool &&
+        isOptStr(data, 'lastGlobalPaymentSyncAt', 64) &&
+        (!('managers' in data) || (data.managers is list && data.managers.size() <= 100 && (data.managers.size() == 0 || data.managers[0] is map))) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSyncLog(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['id', 'ownerId', 'companyId', 'timestamp', 'channel', 'direction', 'status', 'message', 'createdAt']) &&
+        k.hasOnly([
+          'id', 'ownerId', 'companyId', 'timestamp', 'channel',
+          'direction', 'status', 'message', 'orderId', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.companyId) &&
+        isStr(data.timestamp, 1, 64) &&
+        data.channel in ['telegram', 'amocrm', 'bitrix24', 'retailcrm', 'custom_webhook', 'payment_sync', 'incoming_webhook'] &&
+        data.direction in ['outbound', 'inbound'] &&
+        data.status in ['success', 'simulated', 'error'] &&
+        isStr(data.message, 1, 1000) &&
+        isOptStr(data, 'orderId', 128) &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Companies Collection ---
+    match /companies/{companyId} {
+      allow get: if isVerified() && isValidId(companyId) &&
+        resource != null && existing().ownerId == request.auth.uid;
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(companyId) &&
+        isValidCompany(incoming()) &&
+        incoming().id == companyId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(companyId) &&
+        isValidCompany(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'industry', 'phone', 'email', 'address', 'taxId', 'orderPrefix', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(companyId) &&
+        existing().ownerId == request.auth.uid;
+
+      // --- Products Subcollection ---
+      match /products/{productId} {
+        allow get: if isValidId(companyId) && isValidId(productId) && isCompanyOwner(companyId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(companyId) && isValidId(productId) &&
+          isValidProduct(incoming()) &&
+          incoming().id == productId &&
+          incoming().companyId == companyId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCompanyOwner(companyId);
+        allow update: if isVerified() && isValidId(companyId) && isValidId(productId) &&
+          isValidProduct(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().companyId == existing().companyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sku', 'name', 'category', 'unit', 'price', 'costPrice',
+            'stock', 'trackStock', 'description', 'active', 'updatedAt'
+          ]) &&
+          isCompanyOwner(companyId);
+        allow delete: if isValidId(companyId) && isValidId(productId) && isCompanyOwner(companyId);
+      }
+
+      // --- Clients Subcollection ---
+      match /clients/{clientId} {
+        allow get: if isValidId(companyId) && isValidId(clientId) && isCompanyOwner(companyId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(companyId) && isValidId(clientId) &&
+          isValidClient(incoming()) &&
+          incoming().id == clientId &&
+          incoming().companyId == companyId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCompanyOwner(companyId);
+        allow update: if isVerified() && isValidId(companyId) && isValidId(clientId) &&
+          isValidClient(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().companyId == existing().companyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'type', 'company', 'phone', 'address', 'email',
+            'telegram', 'notes', 'updatedAt'
+          ]) &&
+          isCompanyOwner(companyId);
+        allow delete: if isValidId(companyId) && isValidId(clientId) && isCompanyOwner(companyId);
+      }
+
+      // --- Couriers Subcollection ---
+      match /couriers/{courierId} {
+        allow get: if isValidId(companyId) && isValidId(courierId) && isCompanyOwner(companyId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(companyId) && isValidId(courierId) &&
+          isValidCourier(incoming()) &&
+          incoming().id == courierId &&
+          incoming().companyId == companyId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCompanyOwner(companyId);
+        allow update: if isVerified() && isValidId(companyId) && isValidId(courierId) &&
+          isValidCourier(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().companyId == existing().companyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'phone', 'vehicle', 'active', 'updatedAt'
+          ]) &&
+          isCompanyOwner(companyId);
+        allow delete: if isValidId(companyId) && isValidId(courierId) && isCompanyOwner(companyId);
+      }
+
+      // --- Orders Subcollection ---
+      match /orders/{orderId} {
+        allow get: if isValidId(companyId) && isValidId(orderId) && isCompanyOwner(companyId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(companyId) && isValidId(orderId) &&
+          isValidOrder(incoming()) &&
+          incoming().id == orderId &&
+          incoming().companyId == companyId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCompanyOwner(companyId);
+        allow update: if isVerified() && isValidId(companyId) && isValidId(orderId) &&
+          isValidOrder(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().companyId == existing().companyId &&
+          incoming().createdAt == existing().createdAt &&
+          (!('orderCreatedAt' in existing()) || incoming().orderCreatedAt == existing().orderCreatedAt) &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'orderNumber', 'clientId', 'clientName', 'contactName', 'contactPhone',
+            'address', 'dueDate', 'dueTime', 'source', 'externalOrderId',
+            'channelCommissionPercent', 'deliveryFee', 'courierId', 'courierName',
+            'courierPhone', 'managerId', 'managerName', 'managerPhone',
+            'status', 'paymentStatus', 'paidAmount', 'paymentHistory',
+            'lastPaymentSyncAt', 'items', 'discountPercent', 'notes',
+            'internalNotes', 'externalCrmId', 'externalCrmName', 'lastCrmSyncAt',
+            'updatedAt'
+          ]) &&
+          isCompanyOwner(companyId);
+        allow delete: if isValidId(companyId) && isValidId(orderId) && isCompanyOwner(companyId);
+      }
+
+      // --- Expenses Subcollection ---
+      match /expenses/{expenseId} {
+        allow get: if isValidId(companyId) && isValidId(expenseId) && isCompanyOwner(companyId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(companyId) && isValidId(expenseId) &&
+          isValidExpense(incoming()) &&
+          incoming().id == expenseId &&
+          incoming().companyId == companyId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCompanyOwner(companyId);
+        allow update: if isVerified() && isValidId(companyId) && isValidId(expenseId) &&
+          isValidExpense(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().companyId == existing().companyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'orderId', 'date', 'category', 'description', 'amount', 'paidBy', 'updatedAt'
+          ]) &&
+          isCompanyOwner(companyId);
+        allow delete: if isValidId(companyId) && isValidId(expenseId) && isCompanyOwner(companyId);
+      }
+
+      // --- Settings Subcollection ---
+      match /settings/{settingId} {
+        allow get: if isValidId(companyId) && isValidId(settingId) && isCompanyOwner(companyId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(companyId) && isValidId(settingId) &&
+          isValidSettings(incoming()) &&
+          incoming().companyId == companyId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isCompanyOwner(companyId);
+        allow update: if isVerified() && isValidId(companyId) && isValidId(settingId) &&
+          isValidSettings(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().companyId == existing().companyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'telegram', 'crms', 'paymentSyncProvider', 'paymentSyncAuto',
+            'lastGlobalPaymentSyncAt', 'managers', 'updatedAt'
+          ]) &&
+          isCompanyOwner(companyId);
+        allow delete: if false;
+      }
+
+      // --- SyncLogs Subcollection ---
+      match /syncLogs/{logId} {
+        allow get: if isValidId(companyId) && isValidId(logId) && isCompanyOwner(companyId);
+        allow list: if isVerified() && existing().ownerId == request.auth.uid;
+        allow create: if isVerified() && isValidId(companyId) && isValidId(logId) &&
+          isValidSyncLog(incoming()) &&
+          incoming().id == logId &&
+          incoming().companyId == companyId &&
+          incoming().createdAt == request.time &&
+          isCompanyOwner(companyId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

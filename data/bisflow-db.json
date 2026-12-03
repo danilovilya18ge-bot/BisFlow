@@ -1,0 +1,1148 @@
+{
+  "users": [
+    {
+      "id": "usr-admin",
+      "login": "ADMIN",
+      "name": "Владелец платформы",
+      "email": "admin@bisflow.ru",
+      "role": "platform_admin",
+      "active": true,
+      "createdAt": "2026-09-03T09:00:00.000Z",
+      "passwordSalt": "f5a3e405abcaf6cdcd5e647ef1780b0b",
+      "passwordHash": "9eec0088a227b7592a13d7d12ebf5430b58109ca0f60a59965c94908563b078b57ae345448c4769a5cac2cb3d41da3817dcce6d02c4d52fa2d00e85d3af5298c",
+      "lastLoginAt": "2026-12-02T12:44:58.276Z"
+    },
+    {
+      "id": "usr-demo",
+      "login": "demo",
+      "name": "Алексей Морозов",
+      "email": "demo@nordcraft.ru",
+      "role": "user",
+      "active": true,
+      "createdAt": "2026-10-18T10:30:00.000Z",
+      "passwordSalt": "82a381679728858871253f8ea136a15d",
+      "passwordHash": "1a05ca42da1c711d57bfa281286df326332b4f0929a321b986573e7391988ab5cd1747d96cce24656023c92e8234542744f2f73dae10459c61893a3c4d7f3ebd",
+      "lastLoginAt": "2026-12-02T08:13:37.235Z"
+    },
+    {
+      "id": "usr-flora",
+      "login": "studio_flora",
+      "name": "Елена Соколова",
+      "email": "elena@flora-decor.ru",
+      "role": "user",
+      "active": true,
+      "createdAt": "2026-11-02T12:15:00.000Z",
+      "passwordSalt": "8c9d37fbbf0e232dfe4f536ed5b79989",
+      "passwordHash": "59343d699293cd9f0e0cd495f11a4474e16fcfc15532a6145f630622af3e75355b4967d54988e7a5483baa9f408d1265d227674ad93708a118c94f546f4e4128"
+    },
+    {
+      "id": "usr-velo",
+      "login": "velosklad",
+      "name": "Дмитрий Волков",
+      "email": "dmitry@velosklad.ru",
+      "role": "user",
+      "active": true,
+      "createdAt": "2026-11-22T14:00:00.000Z",
+      "passwordSalt": "1ec933afede491ad456c8d0c734b055e",
+      "passwordHash": "75229095126b018952a8df483a1f95bb64a396426888c769fea1ce1f8467dccd5416f7cb652cef15578bd8ef4adc8d78c1555f00cbcb1143c36a9130673c2992"
+    }
+  ],
+  "companies": [
+    {
+      "id": "comp-nordcraft",
+      "ownerId": "usr-demo",
+      "ownerLogin": "demo",
+      "ownerName": "Алексей Морозов",
+      "ownerEmail": "demo@nordcraft.ru",
+      "name": "НордКрафт — Мастерская и шоурум",
+      "industry": "production",
+      "plan": "business",
+      "billingCycle": "monthly",
+      "subscriptionStatus": "active",
+      "subscriptionEndsAt": "2026-12-28",
+      "phone": "+7 (495) 842-19-30",
+      "email": "orders@nordcraft.ru",
+      "address": "г. Москва, ул. Складочная, д. 1, стр. 18",
+      "taxId": "ИНН 7724918234",
+      "orderPrefix": "NC",
+      "createdAt": "2026-10-18T10:35:00.000Z",
+      "updatedAt": "2026-12-02T08:06:12.241Z"
+    },
+    {
+      "id": "comp-flora",
+      "ownerId": "usr-flora",
+      "ownerLogin": "studio_flora",
+      "ownerName": "Елена Соколова",
+      "ownerEmail": "elena@flora-decor.ru",
+      "name": "ФлораДекор Опт",
+      "industry": "wholesale",
+      "plan": "pro",
+      "billingCycle": "yearly",
+      "subscriptionStatus": "active",
+      "subscriptionEndsAt": "2027-10-08",
+      "phone": "+7 (812) 604-88-11",
+      "email": "b2b@flora-decor.ru",
+      "address": "г. Санкт-Петербург, наб. Обводного канала, д. 134",
+      "taxId": "ИНН 7810345612",
+      "orderPrefix": "FD",
+      "createdAt": "2026-11-02T12:20:00.000Z",
+      "updatedAt": "2026-12-02T08:06:12.241Z"
+    },
+    {
+      "id": "comp-velo",
+      "ownerId": "usr-velo",
+      "ownerLogin": "velosklad",
+      "ownerName": "Дмитрий Волков",
+      "ownerEmail": "dmitry@velosklad.ru",
+      "name": "ВелоСклад Сервис",
+      "industry": "services",
+      "plan": "start",
+      "billingCycle": "monthly",
+      "subscriptionStatus": "trial",
+      "subscriptionEndsAt": "2026-12-13",
+      "phone": "+7 (343) 290-45-12",
+      "email": "service@velosklad.ru",
+      "address": "г. Екатеринбург, ул. Малышева, д. 71",
+      "taxId": "ИНН 6671098123",
+      "orderPrefix": "VS",
+      "createdAt": "2026-11-22T14:05:00.000Z",
+      "updatedAt": "2026-12-02T08:06:12.241Z"
+    }
+  ],
+  "companyData": {
+    "comp-nordcraft": {
+      "products": [
+        {
+          "id": "prd-nc-1",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-OAK-120",
+          "name": "Настенная полка из массива дуба 120 см",
+          "category": "Мебель из дерева",
+          "unit": "шт",
+          "price": 9400,
+          "costPrice": 4200,
+          "stock": 9,
+          "trackStock": true,
+          "description": "Скрытый крепёж, покрытие натуральным маслом Osmo",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "prd-nc-2",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-TBL-01",
+          "name": "Журнальный столик «Фьорд» (дуб / металл)",
+          "category": "Мебель из дерева",
+          "unit": "шт",
+          "price": 24500,
+          "costPrice": 11800,
+          "stock": 3,
+          "trackStock": true,
+          "description": "Диаметр 70 см, порошковая окраска подстолья",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "prd-nc-3",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-CER-04",
+          "name": "Набор керамических кружек (4 шт., графит)",
+          "category": "Керамика и декор",
+          "unit": "компл",
+          "price": 4800,
+          "costPrice": 2100,
+          "stock": 16,
+          "trackStock": true,
+          "description": "Ручная формовка, подходит для посудомоечной машины",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "prd-nc-4",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-GIFT-01",
+          "name": "Подарочный бокс «Сканди Дом»",
+          "category": "Подарочные наборы",
+          "unit": "шт",
+          "price": 6200,
+          "costPrice": 2850,
+          "stock": 12,
+          "trackStock": true,
+          "description": "Дубовый поднос, 2 кружки, ароматическая свеча 200 мл",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "prd-nc-5",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-TRAY-40",
+          "name": "Сервировочный поднос из ясеня 40×25 см",
+          "category": "Керамика и декор",
+          "unit": "шт",
+          "price": 2900,
+          "costPrice": 1150,
+          "stock": 22,
+          "trackStock": true,
+          "description": "Влагостойкая пропитка, ручная шлифовка",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "prd-nc-6",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-SRV-ENG",
+          "name": "Индивидуальная лазерная гравировка логотипа",
+          "category": "Услуги мастерской",
+          "unit": "усл",
+          "price": 1500,
+          "costPrice": 350,
+          "stock": 0,
+          "trackStock": false,
+          "description": "Нанесение логотипа или именной надписи",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "prd-nc-7",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-DEL-MSK",
+          "name": "Курьерская доставка и подъём",
+          "category": "Доставка и монтаж",
+          "unit": "усл",
+          "price": 1200,
+          "costPrice": 700,
+          "stock": 0,
+          "trackStock": false,
+          "description": "Доставка в пределах МКАД в 3-часовой интервал",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "prd-nc-8",
+          "companyId": "comp-nordcraft",
+          "ownerId": "usr-demo",
+          "sku": "NC-MNT-01",
+          "name": "Монтаж настенных полок на объекте",
+          "category": "Доставка и монтаж",
+          "unit": "усл",
+          "price": 2800,
+          "costPrice": 1400,
+          "stock": 0,
+          "trackStock": false,
+          "description": "Выезд мастера с инструментом и крепежом",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        }
+      ],
+      "orders": [
+        {
+          "id": "ord-nc-1001",
+          "ownerId": "usr-demo",
+          "companyId": "comp-nordcraft",
+          "orderNumber": "NC-1001",
+          "clientId": "cl-nc-1",
+          "clientName": "Студия интерьеров «Линия»",
+          "contactName": "Марина Кузнецова",
+          "contactPhone": "+7 (916) 442-18-90",
+          "address": "г. Москва, Пресненская наб., д. 8, офис 412",
+          "dueDate": "2026-11-28",
+          "dueTime": "14:00",
+          "source": "b2b",
+          "externalOrderId": "",
+          "deliveryFee": 1200,
+          "courierId": "cour-nc-2",
+          "courierName": "Максим Орлов (монтаж)",
+          "courierPhone": "+7 (925) 644-89-02",
+          "managerId": "mgr-nc-1",
+          "managerName": "Алексей Морозов",
+          "managerPhone": "",
+          "status": "completed",
+          "paymentStatus": "paid",
+          "paidAmount": 45415,
+          "paymentHistory": [
+            {
+              "id": "pay-1",
+              "amount": 45415,
+              "method": "bank_transfer",
+              "date": "2026-11-26",
+              "note": "Оплата по счёту №104"
+            }
+          ],
+          "items": [
+            {
+              "productId": "prd-nc-2",
+              "sku": "NC-TBL-01",
+              "name": "Журнальный столик «Фьорд» (дуб / металл)",
+              "category": "Мебель из дерева",
+              "unit": "шт",
+              "price": 24500,
+              "costPrice": 11800,
+              "quantity": 1
+            },
+            {
+              "productId": "prd-nc-1",
+              "sku": "NC-OAK-120",
+              "name": "Настенная полка из массива дуба 120 см",
+              "category": "Мебель из дерева",
+              "unit": "шт",
+              "price": 9400,
+              "costPrice": 4200,
+              "quantity": 2
+            },
+            {
+              "productId": "prd-nc-8",
+              "sku": "NC-MNT-01",
+              "name": "Монтаж настенных полок на объекте",
+              "category": "Доставка и монтаж",
+              "unit": "усл",
+              "price": 2800,
+              "costPrice": 1400,
+              "quantity": 1
+            }
+          ],
+          "discountPercent": 5,
+          "notes": "Доставить к 14:00, пропуск на машину заказан.",
+          "internalNotes": "Проверить оттенок масла — натуральный дуб.",
+          "createdAt": "2026-11-23T11:20:00.000Z",
+          "updatedAt": "2026-11-28T16:10:00.000Z"
+        },
+        {
+          "id": "ord-nc-1002",
+          "ownerId": "usr-demo",
+          "companyId": "comp-nordcraft",
+          "orderNumber": "NC-1002",
+          "clientId": "cl-nc-3",
+          "clientName": "ООО «АртПодарок»",
+          "contactName": "Ольга Тимофеева",
+          "contactPhone": "+7 (903) 519-77-21",
+          "address": "г. Москва, 2-й Кожуховский проезд, д. 29",
+          "dueDate": "2026-12-02",
+          "dueTime": "12:00",
+          "source": "b2b",
+          "externalOrderId": "",
+          "courierId": "cour-nc-1",
+          "courierName": "Игорь Савин",
+          "courierPhone": "+7 (915) 301-22-14",
+          "managerId": "mgr-nc-1",
+          "managerName": "Алексей Морозов",
+          "managerPhone": "",
+          "status": "in_progress",
+          "paymentStatus": "prepaid_50",
+          "paidAmount": 35000,
+          "paymentHistory": [
+            {
+              "id": "pay-2",
+              "amount": 35000,
+              "method": "bank_transfer",
+              "date": "2026-11-29",
+              "note": "Аванс 50% по договору"
+            }
+          ],
+          "items": [
+            {
+              "productId": "prd-nc-4",
+              "sku": "NC-GIFT-01",
+              "name": "Подарочный бокс «Сканди Дом»",
+              "category": "Подарочные наборы",
+              "unit": "шт",
+              "price": 6200,
+              "costPrice": 2850,
+              "quantity": 10
+            },
+            {
+              "productId": "prd-nc-6",
+              "sku": "NC-SRV-ENG",
+              "name": "Индивидуальная лазерная гравировка логотипа",
+              "category": "Услуги мастерской",
+              "unit": "усл",
+              "price": 1500,
+              "costPrice": 350,
+              "quantity": 10
+            }
+          ],
+          "discountPercent": 10,
+          "notes": "Гравировка логотипа заказчика на крышке каждого подноса.",
+          "internalNotes": "Макет логотипа утверждён 28 числа, упаковать в крафт-короб.",
+          "createdAt": "2026-11-27T09:15:00.000Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "ord-nc-1003",
+          "ownerId": "usr-demo",
+          "companyId": "comp-nordcraft",
+          "orderNumber": "NC-1003",
+          "clientId": "cl-nc-2",
+          "clientName": "Сергей Белов",
+          "contactName": "Сергей Белов",
+          "contactPhone": "+7 (926) 711-04-55",
+          "address": "г. Москва, ул. Профсоюзная, д. 45, кв. 88",
+          "dueDate": "2026-12-03",
+          "dueTime": "19:00",
+          "source": "website",
+          "externalOrderId": "SITE-884",
+          "deliveryFee": 1200,
+          "courierId": "cour-nc-1",
+          "courierName": "Игорь Савин",
+          "courierPhone": "+7 (915) 301-22-14",
+          "managerId": "mgr-nc-2",
+          "managerName": "Ксения Ларина",
+          "managerPhone": "",
+          "status": "confirmed",
+          "paymentStatus": "paid",
+          "paidAmount": 15400,
+          "paymentHistory": [
+            {
+              "id": "pay-3",
+              "amount": 15400,
+              "method": "online",
+              "date": "2026-12-01",
+              "note": "Онлайн-оплата на сайте"
+            }
+          ],
+          "items": [
+            {
+              "productId": "prd-nc-1",
+              "sku": "NC-OAK-120",
+              "name": "Настенная полка из массива дуба 120 см",
+              "category": "Мебель из дерева",
+              "unit": "шт",
+              "price": 9400,
+              "costPrice": 4200,
+              "quantity": 1
+            },
+            {
+              "productId": "prd-nc-3",
+              "sku": "NC-CER-04",
+              "name": "Набор керамических кружек (4 шт., графит)",
+              "category": "Керамика и декор",
+              "unit": "компл",
+              "price": 4800,
+              "costPrice": 2100,
+              "quantity": 1
+            }
+          ],
+          "notes": "Позвонить за 30 минут до доставки.",
+          "internalNotes": "",
+          "createdAt": "2026-12-01T13:45:00.000Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        },
+        {
+          "id": "ord-nc-1004",
+          "ownerId": "usr-demo",
+          "companyId": "comp-nordcraft",
+          "orderNumber": "NC-1004",
+          "clientId": "cl-nc-4",
+          "clientName": "Анна Громова",
+          "contactName": "Анна Громова",
+          "contactPhone": "+7 (985) 204-66-19",
+          "address": "г. Химки, ул. Молодёжная, д. 14, кв. 51",
+          "dueDate": "2026-12-04",
+          "dueTime": "15:30",
+          "source": "instagram_tg",
+          "externalOrderId": "",
+          "deliveryFee": 1200,
+          "courierId": "",
+          "courierName": "",
+          "courierPhone": "",
+          "managerId": "mgr-nc-2",
+          "managerName": "Ксения Ларина",
+          "managerPhone": "",
+          "status": "new",
+          "paymentStatus": "unpaid",
+          "paidAmount": 0,
+          "paymentHistory": [],
+          "items": [
+            {
+              "productId": "prd-nc-4",
+              "sku": "NC-GIFT-01",
+              "name": "Подарочный бокс «Сканди Дом»",
+              "category": "Подарочные наборы",
+              "unit": "шт",
+              "price": 6200,
+              "costPrice": 2850,
+              "quantity": 1
+            },
+            {
+              "productId": "prd-nc-5",
+              "sku": "NC-TRAY-40",
+              "name": "Сервировочный поднос из ясеня 40×25 см",
+              "category": "Керамика и декор",
+              "unit": "шт",
+              "price": 2900,
+              "costPrice": 1150,
+              "quantity": 2
+            }
+          ],
+          "notes": "Добавить поздравительную открытку.",
+          "internalNotes": "",
+          "createdAt": "2026-12-02T08:06:12.241Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        }
+      ],
+      "clients": [
+        {
+          "id": "cl-nc-1",
+          "companyId": "comp-nordcraft",
+          "name": "Марина Кузнецова",
+          "type": "company",
+          "company": "Студия интерьеров «Линия»",
+          "phone": "+7 (916) 442-18-90",
+          "address": "г. Москва, Пресненская наб., д. 8, офис 412",
+          "email": "marina@linia-design.ru",
+          "telegram": "@marina_linia",
+          "notes": "Постоянный дизайнер, заказывает мебель для проектов",
+          "createdAt": "2026-10-28T11:00:00.000Z"
+        },
+        {
+          "id": "cl-nc-2",
+          "companyId": "comp-nordcraft",
+          "name": "Сергей Белов",
+          "type": "individual",
+          "company": "",
+          "phone": "+7 (926) 711-04-55",
+          "address": "г. Москва, ул. Профсоюзная, д. 45, кв. 88",
+          "email": "s.belov@mail.ru",
+          "notes": "Предпочитает доставку после 18:00",
+          "createdAt": "2026-11-10T15:20:00.000Z"
+        },
+        {
+          "id": "cl-nc-3",
+          "companyId": "comp-nordcraft",
+          "name": "Ольга Тимофеева",
+          "type": "wholesale",
+          "company": "ООО «АртПодарок»",
+          "phone": "+7 (903) 519-77-21",
+          "address": "г. Москва, 2-й Кожуховский проезд, д. 29",
+          "email": "zakupki@artpodarok.ru",
+          "notes": "Корпоративные наборы с гравировкой, оплата по безналу",
+          "createdAt": "2026-11-14T09:40:00.000Z"
+        },
+        {
+          "id": "cl-nc-4",
+          "companyId": "comp-nordcraft",
+          "name": "Анна Громова",
+          "type": "individual",
+          "company": "",
+          "phone": "+7 (985) 204-66-19",
+          "address": "г. Химки, ул. Молодёжная, д. 14, кв. 51",
+          "email": "gromova.anna@yandex.ru",
+          "createdAt": "2026-11-24T17:10:00.000Z"
+        }
+      ],
+      "couriers": [
+        {
+          "id": "cour-nc-1",
+          "companyId": "comp-nordcraft",
+          "name": "Игорь Савин",
+          "phone": "+7 (915) 301-22-14",
+          "vehicle": "Citroen Berlingo · А412КМ799",
+          "active": true
+        },
+        {
+          "id": "cour-nc-2",
+          "companyId": "comp-nordcraft",
+          "name": "Максим Орлов (монтаж)",
+          "phone": "+7 (925) 644-89-02",
+          "vehicle": "Lada Largus · В891ОР797",
+          "active": true
+        }
+      ],
+      "expenses": [
+        {
+          "id": "exp-nc-1",
+          "companyId": "comp-nordcraft",
+          "orderId": "ord-nc-1001",
+          "category": "logistics",
+          "description": "Выезд и монтаж полок (заказ NC-1001)",
+          "amount": 2100,
+          "date": "2026-11-28"
+        },
+        {
+          "id": "exp-nc-2",
+          "companyId": "comp-nordcraft",
+          "orderId": "ord-nc-1002",
+          "category": "packaging",
+          "description": "Подарочные коробки и наполнитель (10 шт.)",
+          "amount": 3400,
+          "date": "2026-12-01"
+        },
+        {
+          "id": "exp-nc-3",
+          "companyId": "comp-nordcraft",
+          "category": "rent",
+          "description": "Аренда мастерской и шоурума",
+          "amount": 28000,
+          "date": "2026-11-25"
+        },
+        {
+          "id": "exp-nc-4",
+          "companyId": "comp-nordcraft",
+          "category": "marketing",
+          "description": "Таргетированная реклама и Telegram-посевы",
+          "amount": 12500,
+          "date": "2026-11-29"
+        }
+      ],
+      "settings": {
+        "telegram": {
+          "enabled": false,
+          "botToken": "",
+          "chatId": "",
+          "notifyOnNewOrder": true,
+          "notifyOnPaymentChange": true,
+          "notifyDailyDigest": false
+        },
+        "crms": [
+          {
+            "id": "amocrm",
+            "name": "amoCRM",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "Новый лид",
+              "confirmed": "Подтверждён",
+              "in_progress": "В работе",
+              "shipped": "В доставке",
+              "completed": "Успешно реализовано",
+              "cancelled": "Отменён"
+            }
+          },
+          {
+            "id": "bitrix24",
+            "name": "Битрикс24",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "NEW",
+              "confirmed": "PREPAYMENT_INVOICE",
+              "in_progress": "EXECUTING",
+              "shipped": "FINAL_INVOICE",
+              "completed": "WON",
+              "cancelled": "LOSE"
+            }
+          },
+          {
+            "id": "retailcrm",
+            "name": "RetailCRM",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "new",
+              "confirmed": "confirmed",
+              "in_progress": "assembling",
+              "shipped": "delivering",
+              "completed": "complete",
+              "cancelled": "cancel-other"
+            }
+          }
+        ],
+        "paymentSyncProvider": "yookassa",
+        "paymentSyncAuto": true,
+        "managers": [
+          {
+            "id": "mgr-nc-1",
+            "name": "Алексей Морозов",
+            "phone": "+7 (495) 842-19-30",
+            "email": "demo@nordcraft.ru",
+            "active": true
+          },
+          {
+            "id": "mgr-nc-2",
+            "name": "Ксения Ларина",
+            "phone": "+7 (916) 220-44-18",
+            "email": "ksenia@nordcraft.ru",
+            "active": true
+          }
+        ]
+      },
+      "syncLogs": [
+        {
+          "id": "log-nc-1",
+          "timestamp": "2026-12-01T13:46:00.000Z",
+          "channel": "payment_sync",
+          "direction": "inbound",
+          "status": "success",
+          "message": "Подтверждена онлайн-оплата 15 400 ₽ по заказу NC-1003",
+          "orderId": "ord-nc-1003"
+        }
+      ]
+    },
+    "comp-flora": {
+      "products": [
+        {
+          "id": "prd-fd-1",
+          "sku": "OPT-101",
+          "name": "Короб мелкий опт (10 ед.)",
+          "category": "Оптовые партии",
+          "unit": "уп",
+          "price": 12500,
+          "costPrice": 8200,
+          "trackStock": true,
+          "stock": 42,
+          "description": "Транспортная упаковка 10 единиц",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.477Z",
+          "updatedAt": "2026-12-02T08:06:12.477Z",
+          "companyId": "comp-flora",
+          "ownerId": "usr-flora"
+        },
+        {
+          "id": "prd-fd-2",
+          "sku": "OPT-102",
+          "name": "Паллетная отгрузка (средний опт)",
+          "category": "Оптовые партии",
+          "unit": "компл",
+          "price": 68000,
+          "costPrice": 49000,
+          "trackStock": true,
+          "stock": 10,
+          "description": "Сопроводительные документы и отгрузка со склада",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.477Z",
+          "updatedAt": "2026-12-02T08:06:12.477Z",
+          "companyId": "comp-flora",
+          "ownerId": "usr-flora"
+        },
+        {
+          "id": "prd-fd-3",
+          "sku": "OPT-103",
+          "name": "Маркировка и предпродажная подготовка",
+          "category": "Складские услуги",
+          "unit": "усл",
+          "price": 3200,
+          "costPrice": 1100,
+          "trackStock": false,
+          "stock": 0,
+          "description": "Стикеровка и упаковка по ТЗ клиента",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.477Z",
+          "updatedAt": "2026-12-02T08:06:12.477Z",
+          "companyId": "comp-flora",
+          "ownerId": "usr-flora"
+        }
+      ],
+      "orders": [
+        {
+          "id": "ord-fd-201",
+          "ownerId": "usr-flora",
+          "companyId": "comp-flora",
+          "orderNumber": "FD-201",
+          "clientId": "cl-fd-1",
+          "clientName": "Сеть кофеен «Зерно»",
+          "contactName": "Павел Игнатов",
+          "contactPhone": "+7 (921) 500-12-90",
+          "address": "г. Санкт-Петербург, Невский пр., д. 54",
+          "dueDate": "2026-11-30",
+          "dueTime": "10:00",
+          "source": "b2b",
+          "externalOrderId": "",
+          "courierId": "",
+          "courierName": "",
+          "courierPhone": "",
+          "managerId": "",
+          "managerName": "",
+          "managerPhone": "",
+          "status": "completed",
+          "paymentStatus": "paid",
+          "paidAmount": 136000,
+          "paymentHistory": [
+            {
+              "id": "pay-fd-1",
+              "amount": 136000,
+              "method": "bank_transfer",
+              "date": "2026-11-29"
+            }
+          ],
+          "items": [
+            {
+              "productId": "prd-fd-1",
+              "sku": "FD-PAL-01",
+              "name": "Паллетная поставка кашпо и декора",
+              "category": "Оптовые партии",
+              "unit": "компл",
+              "price": 68000,
+              "costPrice": 44000,
+              "quantity": 2
+            }
+          ],
+          "notes": "",
+          "internalNotes": "",
+          "createdAt": "2026-11-26T10:00:00.000Z",
+          "updatedAt": "2026-11-30T12:00:00.000Z"
+        },
+        {
+          "id": "ord-fd-202",
+          "ownerId": "usr-flora",
+          "companyId": "comp-flora",
+          "orderNumber": "FD-202",
+          "clientId": "cl-fd-2",
+          "clientName": "Бутик «Ботаника»",
+          "contactName": "Виктория Мельник",
+          "contactPhone": "+7 (911) 809-33-41",
+          "address": "г. Санкт-Петербург, ул. Рубинштейна, д. 22",
+          "dueDate": "2026-12-03",
+          "dueTime": "11:30",
+          "source": "b2b",
+          "externalOrderId": "",
+          "courierId": "",
+          "courierName": "",
+          "courierPhone": "",
+          "managerId": "",
+          "managerName": "",
+          "managerPhone": "",
+          "status": "confirmed",
+          "paymentStatus": "invoiced",
+          "paidAmount": 0,
+          "paymentHistory": [],
+          "items": [
+            {
+              "productId": "prd-fd-2",
+              "sku": "FD-BOX-10",
+              "name": "Короб сухоцветов премиум (10 ед.)",
+              "category": "Оптовые партии",
+              "unit": "уп",
+              "price": 18500,
+              "costPrice": 11200,
+              "quantity": 4
+            }
+          ],
+          "notes": "",
+          "internalNotes": "",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        }
+      ],
+      "clients": [
+        {
+          "id": "cl-fd-1",
+          "companyId": "comp-flora",
+          "name": "Павел Игнатов",
+          "type": "wholesale",
+          "company": "Сеть кофеен «Зерно»",
+          "phone": "+7 (921) 500-12-90",
+          "createdAt": "2026-11-12T10:00:00.000Z"
+        },
+        {
+          "id": "cl-fd-2",
+          "companyId": "comp-flora",
+          "name": "Виктория Мельник",
+          "type": "company",
+          "company": "Бутик «Ботаника»",
+          "phone": "+7 (911) 809-33-41",
+          "createdAt": "2026-11-20T10:00:00.000Z"
+        }
+      ],
+      "couriers": [],
+      "expenses": [
+        {
+          "id": "exp-fd-1",
+          "companyId": "comp-flora",
+          "category": "logistics",
+          "description": "Доставка паллет по СПб",
+          "amount": 8500,
+          "date": "2026-11-30"
+        }
+      ],
+      "settings": {
+        "telegram": {
+          "enabled": false,
+          "botToken": "",
+          "chatId": "",
+          "notifyOnNewOrder": true,
+          "notifyOnPaymentChange": true,
+          "notifyDailyDigest": false
+        },
+        "crms": [
+          {
+            "id": "amocrm",
+            "name": "amoCRM",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "Новый лид",
+              "confirmed": "Подтверждён",
+              "in_progress": "В работе",
+              "shipped": "В доставке",
+              "completed": "Успешно реализовано",
+              "cancelled": "Отменён"
+            }
+          },
+          {
+            "id": "bitrix24",
+            "name": "Битрикс24",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "NEW",
+              "confirmed": "PREPAYMENT_INVOICE",
+              "in_progress": "EXECUTING",
+              "shipped": "FINAL_INVOICE",
+              "completed": "WON",
+              "cancelled": "LOSE"
+            }
+          },
+          {
+            "id": "retailcrm",
+            "name": "RetailCRM",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "new",
+              "confirmed": "confirmed",
+              "in_progress": "assembling",
+              "shipped": "delivering",
+              "completed": "complete",
+              "cancelled": "cancel-other"
+            }
+          }
+        ],
+        "paymentSyncProvider": "yookassa",
+        "paymentSyncAuto": true,
+        "managers": [
+          {
+            "id": "mgr-fd-1",
+            "name": "Елена Соколова",
+            "email": "elena@flora-decor.ru",
+            "active": true
+          }
+        ]
+      },
+      "syncLogs": []
+    },
+    "comp-velo": {
+      "products": [
+        {
+          "id": "prd-vs-1",
+          "sku": "SRV-001",
+          "name": "Базовый пакет работ с выездом",
+          "category": "Основные услуги",
+          "unit": "усл",
+          "price": 4900,
+          "costPrice": 1700,
+          "trackStock": false,
+          "stock": 0,
+          "description": "Диагностика, выполнение работ и отчёт",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.477Z",
+          "updatedAt": "2026-12-02T08:06:12.477Z",
+          "companyId": "comp-velo",
+          "ownerId": "usr-velo"
+        },
+        {
+          "id": "prd-vs-2",
+          "sku": "SRV-002",
+          "name": "Дополнительный час специалиста",
+          "category": "Основные услуги",
+          "unit": "час",
+          "price": 2200,
+          "costPrice": 900,
+          "trackStock": false,
+          "stock": 0,
+          "description": "Почасовая тарификация",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.477Z",
+          "updatedAt": "2026-12-02T08:06:12.477Z",
+          "companyId": "comp-velo",
+          "ownerId": "usr-velo"
+        },
+        {
+          "id": "prd-vs-3",
+          "sku": "SRV-003",
+          "name": "Комплект расходных материалов",
+          "category": "Материалы",
+          "unit": "компл",
+          "price": 1450,
+          "costPrice": 650,
+          "trackStock": true,
+          "stock": 24,
+          "description": "Стандартный набор расходников",
+          "active": true,
+          "createdAt": "2026-12-02T08:06:12.477Z",
+          "updatedAt": "2026-12-02T08:06:12.477Z",
+          "companyId": "comp-velo",
+          "ownerId": "usr-velo"
+        }
+      ],
+      "orders": [
+        {
+          "id": "ord-vs-101",
+          "ownerId": "usr-velo",
+          "companyId": "comp-velo",
+          "orderNumber": "VS-101",
+          "clientId": "cl-vs-1",
+          "clientName": "Андрей Карпов",
+          "contactName": "Андрей Карпов",
+          "contactPhone": "+7 (912) 345-67-89",
+          "address": "Самовывоз из мастерской",
+          "dueDate": "2026-12-02",
+          "dueTime": "17:00",
+          "source": "direct",
+          "externalOrderId": "",
+          "courierId": "",
+          "courierName": "",
+          "courierPhone": "",
+          "managerId": "",
+          "managerName": "",
+          "managerPhone": "",
+          "status": "in_progress",
+          "paymentStatus": "paid",
+          "paidAmount": 6350,
+          "paymentHistory": [
+            {
+              "id": "pay-vs-1",
+              "amount": 6350,
+              "method": "card",
+              "date": "2026-12-02"
+            }
+          ],
+          "items": [
+            {
+              "productId": "prd-vs-1",
+              "sku": "SRV-001",
+              "name": "Полное сезонное ТО велосипеда",
+              "category": "Основные услуги",
+              "unit": "усл",
+              "price": 4900,
+              "costPrice": 1600,
+              "quantity": 1
+            },
+            {
+              "productId": "prd-vs-2",
+              "sku": "SRV-003",
+              "name": "Комплект расходников (тросы, колодки)",
+              "category": "Материалы",
+              "unit": "компл",
+              "price": 1450,
+              "costPrice": 650,
+              "quantity": 1
+            }
+          ],
+          "notes": "",
+          "internalNotes": "",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "updatedAt": "2026-12-02T08:06:12.241Z"
+        }
+      ],
+      "clients": [
+        {
+          "id": "cl-vs-1",
+          "companyId": "comp-velo",
+          "name": "Андрей Карпов",
+          "type": "individual",
+          "phone": "+7 (912) 345-67-89",
+          "createdAt": "2026-11-27T10:00:00.000Z"
+        }
+      ],
+      "couriers": [],
+      "expenses": [],
+      "settings": {
+        "telegram": {
+          "enabled": false,
+          "botToken": "",
+          "chatId": "",
+          "notifyOnNewOrder": true,
+          "notifyOnPaymentChange": true,
+          "notifyDailyDigest": false
+        },
+        "crms": [
+          {
+            "id": "amocrm",
+            "name": "amoCRM",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "Новый лид",
+              "confirmed": "Подтверждён",
+              "in_progress": "В работе",
+              "shipped": "В доставке",
+              "completed": "Успешно реализовано",
+              "cancelled": "Отменён"
+            }
+          },
+          {
+            "id": "bitrix24",
+            "name": "Битрикс24",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "NEW",
+              "confirmed": "PREPAYMENT_INVOICE",
+              "in_progress": "EXECUTING",
+              "shipped": "FINAL_INVOICE",
+              "completed": "WON",
+              "cancelled": "LOSE"
+            }
+          },
+          {
+            "id": "retailcrm",
+            "name": "RetailCRM",
+            "enabled": false,
+            "domainOrWebhookUrl": "",
+            "apiKey": "",
+            "syncPayments": true,
+            "syncOrders": true,
+            "statusMap": {
+              "new": "new",
+              "confirmed": "confirmed",
+              "in_progress": "assembling",
+              "shipped": "delivering",
+              "completed": "complete",
+              "cancelled": "cancel-other"
+            }
+          }
+        ],
+        "paymentSyncProvider": "yookassa",
+        "paymentSyncAuto": true,
+        "managers": [
+          {
+            "id": "mgr-vs-1",
+            "name": "Дмитрий Волков",
+            "email": "dmitry@velosklad.ru",
+            "active": true
+          }
+        ]
+      },
+      "syncLogs": []
+    }
+  },
+  "passwordResets": []
+}
