@@ -1,15 +1,48 @@
 {
   "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated BisFlow platform user profile with PII isolated to owner and platform admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "login": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["user", "platform_admin"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "login", "name", "email", "role", "active", "createdAt", "updatedAt", "lastLoginAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted marker document granting platform_admin privileges.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "createdAt"]
+    },
     "Company": {
       "title": "Company",
-      "description": "Multi-tenant business workspace created and owned by a verified user.",
+      "description": "Single-company workspace per account owned by a verified user.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerLogin": { "type": "string", "maxLength": 80 },
+        "ownerName": { "type": "string", "maxLength": 120 },
         "ownerEmail": { "type": "string", "format": "email", "maxLength": 200 },
         "name": { "type": "string", "minLength": 1, "maxLength": 120 },
         "industry": { "type": "string", "enum": ["retail", "ecommerce", "production", "services", "wholesale", "other"] },
+        "plan": { "type": "string", "enum": ["start", "business", "pro"] },
+        "billingCycle": { "type": "string", "enum": ["monthly", "yearly"] },
+        "subscriptionStatus": { "type": "string", "enum": ["active", "trial", "past_due", "suspended"] },
+        "subscriptionEndsAt": { "type": "string", "maxLength": 64 },
         "phone": { "type": "string", "maxLength": 60 },
         "email": { "type": "string", "maxLength": 160 },
         "address": { "type": "string", "maxLength": 400 },
@@ -18,7 +51,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "ownerId", "ownerEmail", "name", "industry", "createdAt", "updatedAt"]
+      "required": ["id", "ownerId", "ownerEmail", "name", "industry", "plan", "billingCycle", "subscriptionStatus", "createdAt", "updatedAt"]
     },
     "Product": {
       "title": "Product",
@@ -45,7 +78,7 @@
     },
     "Client": {
       "title": "Client",
-      "description": "Company customer record with PII isolated strictly to the company owner.",
+      "description": "Company customer record with PII isolated strictly to the company owner and platform admin.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -84,7 +117,7 @@
     },
     "Order": {
       "title": "Order",
-      "description": "Customer order with catalog line items, delivery/due date, payments, and fulfillment status.",
+      "description": "Customer order with catalog line items, delivery/due date, payments, and customizable dictionary statuses.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -98,7 +131,7 @@
         "address": { "type": "string", "maxLength": 400 },
         "dueDate": { "type": "string", "minLength": 1, "maxLength": 20 },
         "dueTime": { "type": "string", "maxLength": 20 },
-        "source": { "type": "string", "enum": ["direct", "website", "instagram_tg", "marketplace", "avito", "b2b", "other"] },
+        "source": { "type": "string", "minLength": 1, "maxLength": 64 },
         "externalOrderId": { "type": "string", "maxLength": 80 },
         "channelCommissionPercent": { "type": "number" },
         "deliveryFee": { "type": "number" },
@@ -108,8 +141,8 @@
         "managerId": { "type": "string", "maxLength": 128 },
         "managerName": { "type": "string", "maxLength": 120 },
         "managerPhone": { "type": "string", "maxLength": 40 },
-        "status": { "type": "string", "enum": ["new", "confirmed", "in_progress", "shipped", "completed", "cancelled"] },
-        "paymentStatus": { "type": "string", "enum": ["unpaid", "prepaid_50", "partial", "paid", "invoiced", "refunded"] },
+        "status": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "paymentStatus": { "type": "string", "minLength": 1, "maxLength": 64 },
         "paidAmount": { "type": "number" },
         "paymentHistory": { "type": "array" },
         "lastPaymentSyncAt": { "type": "string", "maxLength": 64 },
@@ -150,7 +183,7 @@
         "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "orderId": { "type": "string", "maxLength": 128 },
         "date": { "type": "string", "minLength": 1, "maxLength": 20 },
-        "category": { "type": "string", "enum": ["cogs", "staff", "logistics", "marketing", "marketplace_fee", "packaging", "rent", "other"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
         "description": { "type": "string", "minLength": 1, "maxLength": 300 },
         "amount": { "type": "number" },
         "paidBy": { "type": "string", "maxLength": 120 },
@@ -161,7 +194,7 @@
     },
     "CompanySettings": {
       "title": "CompanySettings",
-      "description": "Telegram notifications, CRM webhooks, payment sync, and managers list for a company.",
+      "description": "Telegram notifications, CRM webhooks, payment sync, customizable dictionaries, and managers list for a company.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -172,6 +205,7 @@
         "paymentSyncAuto": { "type": "boolean" },
         "lastGlobalPaymentSyncAt": { "type": "string", "maxLength": 64 },
         "managers": { "type": "array" },
+        "dictionaries": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -194,12 +228,61 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "ownerId", "companyId", "timestamp", "channel", "direction", "status", "message", "createdAt"]
+    },
+    "Plan": {
+      "title": "Plan",
+      "description": "Platform subscription pricing plan editable by platform admins and publicly readable for pricing display.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["start", "business", "pro"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "audience": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "monthlyPrice": { "type": "number" },
+        "yearlyMonthlyPrice": { "type": "number" },
+        "maxCompanies": { "type": "number" },
+        "maxProducts": { "type": "number" },
+        "maxOrdersPerMonth": { "type": "number" },
+        "maxEmployees": { "type": "number" },
+        "allowTelegramAndIntegrations": { "type": "boolean" },
+        "highlighted": { "type": "boolean" },
+        "features": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "audience",
+        "monthlyPrice",
+        "yearlyMonthlyPrice",
+        "maxCompanies",
+        "maxProducts",
+        "maxOrdersPerMonth",
+        "maxEmployees",
+        "allowTelegramAndIntegrations",
+        "highlighted",
+        "features",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Persistent user account record isolated to owner and platform admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted platform admin lookup table."
+    },
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/Plan" },
+      "description": "Publicly readable platform subscription plans editable strictly by platform admins."
+    },
     "/companies/{companyId}": {
       "schema": { "$ref": "#/entities/Company" },
-      "description": "Root multi-tenant company workspace document owned by a verified user."
+      "description": "Root company workspace document owned by a verified user."
     },
     "/companies/{companyId}/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
@@ -211,7 +294,7 @@
     },
     "/companies/{companyId}/clients/{clientId}": {
       "schema": { "$ref": "#/entities/Client" },
-      "description": "Company customer directory with PII isolated to owner."
+      "description": "Company customer directory with PII isolated to owner and platform admin."
     },
     "/companies/{companyId}/couriers/{courierId}": {
       "schema": { "$ref": "#/entities/Courier" },
@@ -223,7 +306,7 @@
     },
     "/companies/{companyId}/settings/{settingId}": {
       "schema": { "$ref": "#/entities/CompanySettings" },
-      "description": "Company integration, Telegram, and manager settings."
+      "description": "Company integration, Telegram, customizable dictionaries, and manager settings."
     },
     "/companies/{companyId}/syncLogs/{logId}": {
       "schema": { "$ref": "#/entities/SyncLog" },

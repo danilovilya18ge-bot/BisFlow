@@ -19,6 +19,8 @@ import {
   ArrowLeft,
   KeyRound,
 } from 'lucide-react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase';
 import {
   AppSettings,
   AuthUser,
@@ -37,7 +39,7 @@ import {
   INDUSTRY_LABELS,
   resolveCompanyDictionaries,
 } from './utils/calculations';
-import { getPlanDefinition, PLAN_LABELS } from './data/plans';
+import { getPlanDefinition, PLAN_LABELS, usePlatformPlans } from './data/plans';
 import {
   addExpenseApi,
   addSyncLogApi,
@@ -60,7 +62,9 @@ import {
   saveProductApi,
   saveSettingsApi,
   sendTelegramApi,
-  setAuthToken,
+  signOutCurrentUser,
+  subscribePlatformPlans,
+  syncSignedInUserProfile,
   updateCompanyApi,
 } from './utils/apiClient';
 import { LandingPage } from './components/LandingPage';
@@ -154,30 +158,15 @@ function generateNextOrderNumber(prefix: string, orders: Order[]): string {
 
 export function App() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [showLanding, setShowLanding] = useState(true);
   const [authModal, setAuthModal] = useState<{
     open: boolean;
     mode: AuthModalMode;
     plan?: PlanId;
-    resetToken?: string | null;
-  }>({ open: false, mode: 'login', resetToken: null });
+  }>({ open: false, mode: 'login' });
   const [preferredPlan, setPreferredPlan] = useState<PlanId>('start');
-
-  // Detect ?reset_token=... from password recovery email link
-  useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get('reset_token');
-      if (token && token.trim().length >= 16) {
-        const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
-        window.history.replaceState({}, '', cleanUrl);
-        setShowLanding(true);
-        setAuthModal({ open: true, mode: 'reset', resetToken: token.trim() });
-      }
-    } catch {
-      // ignore URL parsing issues
-    }
-  }, []);
+  const initialAuthHandledRef = useRef(false);
 
   // Platform admin inspecting a specific company
   const [inspectedCompanyId, setInspectedCompanyId] = useState<string | null>(null);
@@ -197,7 +186,6 @@ export function App() {
   } | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  // Own password modal
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
@@ -221,6 +209,43 @@ export function App() {
     },
     []
   );
+
+  // Persist user sessions across reloads via Firebase Auth + Firestore /users/{uid}
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      if (!fbUser) {
+        setCurrentUser(null);
+        setAuthReady(true);
+        initialAuthHandledRef.current = true;
+        return;
+      }
+      void (async () => {
+        try {
+          const profile = await syncSignedInUserProfile(fbUser);
+          setCurrentUser(profile);
+          if (!initialAuthHandledRef.current) {
+            setShowLanding(false);
+          }
+        } catch (err) {
+          setCurrentUser(null);
+          showToast(
+            err instanceof Error ? err.message : 'Не удалось загрузить профиль пользователя',
+            'error'
+          );
+        } finally {
+          initialAuthHandledRef.current = true;
+          setAuthReady(true);
+        }
+      })();
+    });
+    return () => unsubscribe();
+  }, [showToast]);
+
+  const platformPlans = usePlatformPlans();
+
+  useEffect(() => {
+    return subscribePlatformPlans();
+  }, []);
 
   const loadCompanies = useCallback(
     async (preferredCompanyId?: string | null) => {
@@ -275,10 +300,11 @@ export function App() {
     [companies, effectiveCompanyId, isAdminInspecting]
   );
 
-  const allowIntegrations = useMemo(
-    () => (activeCompany ? getPlanDefinition(activeCompany.plan).allowTelegramAndIntegrations : false),
-    [activeCompany]
-  );
+  const allowIntegrations = useMemo(() => {
+    if (!activeCompany) return false;
+    const matched = platformPlans.find((p) => p.id === activeCompany.plan);
+    return matched ? matched.allowTelegramAndIntegrations : getPlanDefinition(activeCompany.plan).allowTelegramAndIntegrations;
+  }, [activeCompany, platformPlans]);
 
   useEffect(() => {
     if (!allowIntegrations && activeTab === 'integrations') {
@@ -319,7 +345,7 @@ export function App() {
 
   const handleOpenAuth = useCallback((mode: AuthModalMode, plan?: PlanId) => {
     if (plan) setPreferredPlan(plan);
-    setAuthModal({ open: true, mode, plan: plan || 'start', resetToken: null });
+    setAuthModal({ open: true, mode, plan: plan || 'start' });
   }, []);
 
   const handleOpenDictionaries = useCallback(() => {
@@ -336,17 +362,17 @@ export function App() {
 
   const handleLogin = useCallback(
     async (login: string, password: string) => {
-      const res = await loginWithPassword(login, password);
-      setCurrentUser(res.user);
+      const user = await loginWithPassword(login, password);
+      setCurrentUser(user);
       setAuthModal((prev) => ({ ...prev, open: false }));
       setInspectedCompanyId(null);
       setEditingOrder(null);
       setActiveTab('orders');
       setShowLanding(false);
       showToast(
-        res.user.role === 'platform_admin'
+        user.role === 'platform_admin'
           ? 'Вход выполнен: панель владельца платформы'
-          : `Добро пожаловать, ${res.user.name}`,
+          : `Добро пожаловать, ${user.name}`,
         'success'
       );
     },
@@ -358,29 +384,29 @@ export function App() {
       login: string;
       password: string;
       name: string;
-      email: string;
+      email?: string;
       preferredPlan?: PlanId;
     }) => {
       if (input.preferredPlan) setPreferredPlan(input.preferredPlan);
-      const res = await registerAccount({
+      const user = await registerAccount({
         login: input.login,
         password: input.password,
         name: input.name,
         email: input.email,
       });
-      setCurrentUser(res.user);
+      setCurrentUser(user);
       setAuthModal((prev) => ({ ...prev, open: false }));
       setInspectedCompanyId(null);
       setEditingOrder(null);
       setActiveTab('orders');
       setShowLanding(false);
-      showToast('Аккаунт создан. Теперь добавьте вашу компанию.', 'success');
+      showToast('Аккаунт создан и сохранён. Теперь добавьте вашу компанию.', 'success');
     },
     [showToast]
   );
 
   const handleLogout = useCallback(() => {
-    setAuthToken(null);
+    void signOutCurrentUser().catch(() => undefined);
     setCurrentUser(null);
     setCompanies([]);
     setCompaniesLoaded(false);
@@ -948,6 +974,19 @@ export function App() {
     </div>
   );
 
+  // 0. Initializing Firebase Auth session
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#faf9f6] flex items-center justify-center p-4">
+        <div className="flex items-center gap-3 text-slate-600 text-sm">
+          <div className="w-5 h-5 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin" />
+          Загружаем BisFlow…
+        </div>
+        {toastBanner}
+      </div>
+    );
+  }
+
   // 1. Public Landing Page (or logged-in user viewing home page)
   if (!currentUser || showLanding) {
     return (
@@ -961,12 +1000,9 @@ export function App() {
           <AuthModal
             initialMode={authModal.mode}
             selectedPlan={authModal.plan}
-            initialResetToken={authModal.resetToken}
             onLogin={handleLogin}
             onRegister={handleRegister}
-            onClose={() =>
-              setAuthModal((prev) => ({ ...prev, open: false, resetToken: null }))
-            }
+            onClose={() => setAuthModal((prev) => ({ ...prev, open: false }))}
           />
         )}
         {toastBanner}
@@ -1419,7 +1455,9 @@ export function App() {
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
           <div className="w-full max-w-sm bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="text-sm font-bold text-slate-900">Смена пароля (@{currentUser.login})</div>
+              <div className="text-sm font-bold text-slate-900">
+                Смена пароля (@{currentUser.login})
+              </div>
               <button
                 type="button"
                 onClick={() => setPasswordModalOpen(false)}

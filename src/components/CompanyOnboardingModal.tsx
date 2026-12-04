@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Building2, Check, Home, LogOut, X } from 'lucide-react';
 import { CompanyIndustry, PlanId } from '../types';
 import { INDUSTRY_LABELS, formatRub } from '../utils/calculations';
-import { PLATFORM_PLANS } from '../data/plans';
+import { usePlatformPlans } from '../data/plans';
 
 interface CompanyOnboardingModalProps {
   mode: 'fullscreen' | 'modal';
@@ -57,6 +57,7 @@ export const CompanyOnboardingModal: React.FC<CompanyOnboardingModalProps> = ({
   onBackToLanding,
   onLogout,
 }) => {
+  const plans = usePlatformPlans();
   const [name, setName] = useState('');
   const [industry, setIndustry] = useState<CompanyIndustry>('ecommerce');
   const [plan, setPlan] = useState<PlanId>(defaultPlan);
@@ -204,7 +205,7 @@ export const CompanyOnboardingModal: React.FC<CompanyOnboardingModalProps> = ({
             Тарифный план
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {PLATFORM_PLANS.map((p) => {
+            {plans.map((p) => {
               const selected = plan === p.id;
               return (
                 <button

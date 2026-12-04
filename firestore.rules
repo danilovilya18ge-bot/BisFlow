@@ -17,13 +17,33 @@ service cloud.firestore {
     }
 
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.uid != null;
     }
 
     function isVerified() {
       return isSignedIn() &&
         ('email_verified' in request.auth.token) &&
         request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return (
+        isVerified() &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email in ['danilovilya18ge@gmail.com', 'admin@bis-flow.ru']
+      ) || (
+        isSignedIn() && request.auth.uid == 'jQ1WiYDjBAQJmJjTi7moapUQJLJ3'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))) ||
+        (
+          isSignedIn() &&
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'platform_admin'
+        );
     }
 
     function isValidId(id) {
@@ -42,27 +62,101 @@ service cloud.firestore {
       return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
     }
 
-    function isCompanyOwner(companyId) {
-      return isVerified() &&
+    function isNullableNum(val, minVal, maxVal) {
+      return val == null || (val is number && val >= minVal && val <= maxVal);
+    }
+
+    function isCompanyOwnerOrAdmin(companyId) {
+      return isSignedIn() &&
         exists(/databases/$(database)/documents/companies/$(companyId)) &&
-        get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        (
+          get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid ||
+          isAdmin()
+        );
+    }
+
+    function matchesParentOwner(companyId, data) {
+      return get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == data.ownerId;
     }
 
     // --- Validation Blueprints ---
+    function isValidUser(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['id', 'login', 'name', 'email', 'role', 'active', 'createdAt', 'updatedAt', 'lastLoginAt']) &&
+        k.hasOnly(['id', 'login', 'name', 'email', 'role', 'active', 'createdAt', 'updatedAt', 'lastLoginAt']) &&
+        isValidId(data.id) &&
+        isStr(data.login, 1, 80) &&
+        isStr(data.name, 1, 120) &&
+        isStr(data.email, 0, 200) &&
+        data.role in ['user', 'platform_admin'] &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        data.lastLoginAt is timestamp;
+    }
+
+    function isValidAdminDoc(data) {
+      let k = data.keys().toSet();
+      return k.hasAll(['email', 'createdAt']) &&
+        k.hasOnly(['email', 'createdAt']) &&
+        isStr(data.email, 3, 200) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPlan(data) {
+      let k = data.keys().toSet();
+      return k.hasAll([
+        'id', 'name', 'audience', 'monthlyPrice', 'yearlyMonthlyPrice',
+        'maxCompanies', 'maxProducts', 'maxOrdersPerMonth', 'maxEmployees',
+        'allowTelegramAndIntegrations', 'highlighted', 'features',
+        'createdAt', 'updatedAt'
+      ]) &&
+        k.hasOnly([
+          'id', 'name', 'audience', 'monthlyPrice', 'yearlyMonthlyPrice',
+          'maxCompanies', 'maxProducts', 'maxOrdersPerMonth', 'maxEmployees',
+          'allowTelegramAndIntegrations', 'highlighted', 'features',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id in ['start', 'business', 'pro'] &&
+        isStr(data.name, 1, 60) &&
+        isStr(data.audience, 1, 240) &&
+        data.monthlyPrice is number && data.monthlyPrice >= 0 && data.monthlyPrice <= 10000000 &&
+        data.yearlyMonthlyPrice is number && data.yearlyMonthlyPrice >= 0 && data.yearlyMonthlyPrice <= 10000000 &&
+        data.maxCompanies is number && data.maxCompanies >= 1 && data.maxCompanies <= 100 &&
+        isNullableNum(data.maxProducts, 1, 1000000) &&
+        isNullableNum(data.maxOrdersPerMonth, 1, 1000000) &&
+        data.maxEmployees is number && data.maxEmployees >= 1 && data.maxEmployees <= 10000 &&
+        data.allowTelegramAndIntegrations is bool &&
+        data.highlighted is bool &&
+        data.features is list && data.features.size() <= 20 &&
+        (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidCompany(data) {
       let k = data.keys().toSet();
-      return k.hasAll(['id', 'ownerId', 'ownerEmail', 'name', 'industry', 'createdAt', 'updatedAt']) &&
+      return k.hasAll([
+        'id', 'ownerId', 'ownerEmail', 'name', 'industry',
+        'plan', 'billingCycle', 'subscriptionStatus', 'createdAt', 'updatedAt'
+      ]) &&
         k.hasOnly([
-          'id', 'ownerId', 'ownerEmail', 'name', 'industry',
-          'phone', 'email', 'address', 'taxId', 'orderPrefix',
+          'id', 'ownerId', 'ownerLogin', 'ownerName', 'ownerEmail',
+          'name', 'industry', 'plan', 'billingCycle', 'subscriptionStatus',
+          'subscriptionEndsAt', 'phone', 'email', 'address', 'taxId', 'orderPrefix',
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
-        isStr(data.ownerEmail, 3, 200) &&
+        isOptStr(data, 'ownerLogin', 80) &&
+        isOptStr(data, 'ownerName', 120) &&
+        isStr(data.ownerEmail, 0, 200) &&
         isStr(data.name, 1, 120) &&
         data.industry in ['retail', 'ecommerce', 'production', 'services', 'wholesale', 'other'] &&
+        data.plan in ['start', 'business', 'pro'] &&
+        data.billingCycle in ['monthly', 'yearly'] &&
+        data.subscriptionStatus in ['active', 'trial', 'past_due', 'suspended'] &&
+        isOptStr(data, 'subscriptionEndsAt', 64) &&
         isOptStr(data, 'phone', 60) &&
         isOptStr(data, 'email', 160) &&
         isOptStr(data, 'address', 400) &&
@@ -82,7 +176,6 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
         isValidId(data.companyId) &&
         isOptStr(data, 'sku', 64) &&
         isStr(data.name, 1, 200) &&
@@ -108,7 +201,6 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
         isValidId(data.companyId) &&
         isStr(data.name, 1, 160) &&
         data.type in ['individual', 'company', 'partner', 'wholesale'] &&
@@ -132,7 +224,6 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
         isValidId(data.companyId) &&
         isStr(data.name, 1, 120) &&
         isStr(data.phone, 1, 40) &&
@@ -188,13 +279,12 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
         isValidId(data.companyId) &&
         isStr(data.orderNumber, 1, 40) &&
         isStr(data.dueDate, 1, 20) &&
-        data.source in ['direct', 'website', 'instagram_tg', 'marketplace', 'avito', 'b2b', 'other'] &&
-        data.status in ['new', 'confirmed', 'in_progress', 'shipped', 'completed', 'cancelled'] &&
-        data.paymentStatus in ['unpaid', 'prepaid_50', 'partial', 'paid', 'invoiced', 'refunded'] &&
+        isStr(data.source, 1, 64) &&
+        isStr(data.status, 1, 64) &&
+        isStr(data.paymentStatus, 1, 64) &&
         data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 100000000 &&
         data.paymentHistory is list && data.paymentHistory.size() <= 50 &&
         (data.paymentHistory.size() == 0 || data.paymentHistory[0] is map) &&
@@ -214,11 +304,10 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
         isValidId(data.companyId) &&
         isOptStr(data, 'orderId', 128) &&
         isStr(data.date, 1, 20) &&
-        data.category in ['cogs', 'staff', 'logistics', 'marketing', 'marketplace_fee', 'packaging', 'rent', 'other'] &&
+        isStr(data.category, 1, 64) &&
         isStr(data.description, 1, 300) &&
         data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
         isOptStr(data, 'paidBy', 120) &&
@@ -231,11 +320,10 @@ service cloud.firestore {
       return k.hasAll(['ownerId', 'companyId', 'telegram', 'crms', 'paymentSyncProvider', 'paymentSyncAuto', 'createdAt', 'updatedAt']) &&
         k.hasOnly([
           'ownerId', 'companyId', 'telegram', 'crms', 'paymentSyncProvider',
-          'paymentSyncAuto', 'lastGlobalPaymentSyncAt', 'managers',
+          'paymentSyncAuto', 'lastGlobalPaymentSyncAt', 'managers', 'dictionaries',
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
         isValidId(data.companyId) &&
         data.telegram is map &&
         data.crms is list && data.crms.size() <= 20 &&
@@ -244,6 +332,7 @@ service cloud.firestore {
         data.paymentSyncAuto is bool &&
         isOptStr(data, 'lastGlobalPaymentSyncAt', 64) &&
         (!('managers' in data) || (data.managers is list && data.managers.size() <= 100 && (data.managers.size() == 0 || data.managers[0] is map))) &&
+        (!('dictionaries' in data) || data.dictionaries is map) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -257,7 +346,6 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
-        data.ownerId == request.auth.uid &&
         isValidId(data.companyId) &&
         isStr(data.timestamp, 1, 64) &&
         data.channel in ['telegram', 'amocrm', 'bitrix24', 'retailcrm', 'custom_webhook', 'payment_sync', 'incoming_webhook'] &&
@@ -268,42 +356,130 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
-    // --- Companies Collection ---
-    match /companies/{companyId} {
-      allow get: if isVerified() && isValidId(companyId) &&
-        resource != null && existing().ownerId == request.auth.uid;
-      allow list: if isVerified() && existing().ownerId == request.auth.uid;
-      allow create: if isVerified() && isValidId(companyId) &&
-        isValidCompany(incoming()) &&
-        incoming().id == companyId &&
+    // --- Public Subscription Plans (read by exact planId; write strictly by platform admin) ---
+    match /plans/{planId} {
+      allow get: if isValidId(planId) && planId in ['start', 'business', 'pro'];
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(planId) && planId in ['start', 'business', 'pro'] &&
+        isValidPlan(incoming()) &&
+        incoming().id == planId &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
-      allow update: if isVerified() && isValidId(companyId) &&
+      allow update: if isAdmin() && isValidId(planId) && planId in ['start', 'business', 'pro'] &&
+        isValidPlan(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'audience', 'monthlyPrice', 'yearlyMonthlyPrice',
+          'maxCompanies', 'maxProducts', 'maxOrdersPerMonth', 'maxEmployees',
+          'allowTelegramAndIntegrations', 'highlighted', 'features', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Users Collection (PII isolated to self & platform admin) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) &&
+        (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) &&
+        isValidUser(incoming()) &&
+        userId == request.auth.uid &&
+        incoming().id == userId &&
+        incoming().active == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().lastLoginAt == request.time &&
+        (
+          incoming().role == 'user' ||
+          (isAdmin() && incoming().role == 'platform_admin')
+        );
+      allow update: if isSignedIn() && isValidId(userId) &&
+        isValidUser(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            userId == request.auth.uid &&
+            incoming().role == existing().role &&
+            incoming().active == existing().active &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'login', 'name', 'email', 'lastLoginAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'login', 'name', 'email', 'role', 'active', 'lastLoginAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId) && userId != request.auth.uid;
+    }
+
+    // --- Trusted Admins Collection ---
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (adminId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminDoc(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminId) && adminId != request.auth.uid;
+    }
+
+    // --- Companies Collection ---
+    match /companies/{companyId} {
+      allow get: if isSignedIn() && isValidId(companyId) &&
+        resource != null && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(companyId) &&
         isValidCompany(incoming()) &&
-        existing().ownerId == request.auth.uid &&
+        incoming().id == companyId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(companyId) &&
+        isValidCompany(incoming()) &&
         incoming().id == existing().id &&
         incoming().ownerId == existing().ownerId &&
         incoming().ownerEmail == existing().ownerEmail &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'industry', 'phone', 'email', 'address', 'taxId', 'orderPrefix', 'updatedAt'
-        ]);
-      allow delete: if isVerified() && isValidId(companyId) &&
-        existing().ownerId == request.auth.uid;
+        (
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'industry', 'phone', 'email', 'address', 'taxId', 'orderPrefix',
+              'plan', 'billingCycle', 'subscriptionStatus', 'subscriptionEndsAt', 'updatedAt'
+            ])
+          ) ||
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'industry', 'phone', 'email', 'address', 'taxId', 'orderPrefix',
+              'plan', 'billingCycle', 'subscriptionStatus', 'subscriptionEndsAt',
+              'ownerLogin', 'ownerName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(companyId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
 
       // --- Products Subcollection ---
       match /products/{productId} {
-        allow get: if isValidId(companyId) && isValidId(productId) && isCompanyOwner(companyId);
-        allow list: if isVerified() && existing().ownerId == request.auth.uid;
-        allow create: if isVerified() && isValidId(companyId) && isValidId(productId) &&
+        allow get: if isValidId(companyId) && isValidId(productId) && isCompanyOwnerOrAdmin(companyId);
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(companyId) && isValidId(productId) &&
           isValidProduct(incoming()) &&
           incoming().id == productId &&
           incoming().companyId == companyId &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          isCompanyOwner(companyId);
-        allow update: if isVerified() && isValidId(companyId) && isValidId(productId) &&
+          isCompanyOwnerOrAdmin(companyId) &&
+          matchesParentOwner(companyId, incoming());
+        allow update: if isSignedIn() && isValidId(companyId) && isValidId(productId) &&
           isValidProduct(incoming()) &&
           incoming().id == existing().id &&
           incoming().ownerId == existing().ownerId &&
@@ -314,22 +490,23 @@ service cloud.firestore {
             'sku', 'name', 'category', 'unit', 'price', 'costPrice',
             'stock', 'trackStock', 'description', 'active', 'updatedAt'
           ]) &&
-          isCompanyOwner(companyId);
-        allow delete: if isValidId(companyId) && isValidId(productId) && isCompanyOwner(companyId);
+          isCompanyOwnerOrAdmin(companyId);
+        allow delete: if isValidId(companyId) && isValidId(productId) && isCompanyOwnerOrAdmin(companyId);
       }
 
       // --- Clients Subcollection ---
       match /clients/{clientId} {
-        allow get: if isValidId(companyId) && isValidId(clientId) && isCompanyOwner(companyId);
-        allow list: if isVerified() && existing().ownerId == request.auth.uid;
-        allow create: if isVerified() && isValidId(companyId) && isValidId(clientId) &&
+        allow get: if isValidId(companyId) && isValidId(clientId) && isCompanyOwnerOrAdmin(companyId);
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(companyId) && isValidId(clientId) &&
           isValidClient(incoming()) &&
           incoming().id == clientId &&
           incoming().companyId == companyId &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          isCompanyOwner(companyId);
-        allow update: if isVerified() && isValidId(companyId) && isValidId(clientId) &&
+          isCompanyOwnerOrAdmin(companyId) &&
+          matchesParentOwner(companyId, incoming());
+        allow update: if isSignedIn() && isValidId(companyId) && isValidId(clientId) &&
           isValidClient(incoming()) &&
           incoming().id == existing().id &&
           incoming().ownerId == existing().ownerId &&
@@ -340,22 +517,23 @@ service cloud.firestore {
             'name', 'type', 'company', 'phone', 'address', 'email',
             'telegram', 'notes', 'updatedAt'
           ]) &&
-          isCompanyOwner(companyId);
-        allow delete: if isValidId(companyId) && isValidId(clientId) && isCompanyOwner(companyId);
+          isCompanyOwnerOrAdmin(companyId);
+        allow delete: if isValidId(companyId) && isValidId(clientId) && isCompanyOwnerOrAdmin(companyId);
       }
 
       // --- Couriers Subcollection ---
       match /couriers/{courierId} {
-        allow get: if isValidId(companyId) && isValidId(courierId) && isCompanyOwner(companyId);
-        allow list: if isVerified() && existing().ownerId == request.auth.uid;
-        allow create: if isVerified() && isValidId(companyId) && isValidId(courierId) &&
+        allow get: if isValidId(companyId) && isValidId(courierId) && isCompanyOwnerOrAdmin(companyId);
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(companyId) && isValidId(courierId) &&
           isValidCourier(incoming()) &&
           incoming().id == courierId &&
           incoming().companyId == companyId &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          isCompanyOwner(companyId);
-        allow update: if isVerified() && isValidId(companyId) && isValidId(courierId) &&
+          isCompanyOwnerOrAdmin(companyId) &&
+          matchesParentOwner(companyId, incoming());
+        allow update: if isSignedIn() && isValidId(companyId) && isValidId(courierId) &&
           isValidCourier(incoming()) &&
           incoming().id == existing().id &&
           incoming().ownerId == existing().ownerId &&
@@ -365,22 +543,23 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'name', 'phone', 'vehicle', 'active', 'updatedAt'
           ]) &&
-          isCompanyOwner(companyId);
-        allow delete: if isValidId(companyId) && isValidId(courierId) && isCompanyOwner(companyId);
+          isCompanyOwnerOrAdmin(companyId);
+        allow delete: if isValidId(companyId) && isValidId(courierId) && isCompanyOwnerOrAdmin(companyId);
       }
 
       // --- Orders Subcollection ---
       match /orders/{orderId} {
-        allow get: if isValidId(companyId) && isValidId(orderId) && isCompanyOwner(companyId);
-        allow list: if isVerified() && existing().ownerId == request.auth.uid;
-        allow create: if isVerified() && isValidId(companyId) && isValidId(orderId) &&
+        allow get: if isValidId(companyId) && isValidId(orderId) && isCompanyOwnerOrAdmin(companyId);
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(companyId) && isValidId(orderId) &&
           isValidOrder(incoming()) &&
           incoming().id == orderId &&
           incoming().companyId == companyId &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          isCompanyOwner(companyId);
-        allow update: if isVerified() && isValidId(companyId) && isValidId(orderId) &&
+          isCompanyOwnerOrAdmin(companyId) &&
+          matchesParentOwner(companyId, incoming());
+        allow update: if isSignedIn() && isValidId(companyId) && isValidId(orderId) &&
           isValidOrder(incoming()) &&
           incoming().id == existing().id &&
           incoming().ownerId == existing().ownerId &&
@@ -398,22 +577,23 @@ service cloud.firestore {
             'internalNotes', 'externalCrmId', 'externalCrmName', 'lastCrmSyncAt',
             'updatedAt'
           ]) &&
-          isCompanyOwner(companyId);
-        allow delete: if isValidId(companyId) && isValidId(orderId) && isCompanyOwner(companyId);
+          isCompanyOwnerOrAdmin(companyId);
+        allow delete: if isValidId(companyId) && isValidId(orderId) && isCompanyOwnerOrAdmin(companyId);
       }
 
       // --- Expenses Subcollection ---
       match /expenses/{expenseId} {
-        allow get: if isValidId(companyId) && isValidId(expenseId) && isCompanyOwner(companyId);
-        allow list: if isVerified() && existing().ownerId == request.auth.uid;
-        allow create: if isVerified() && isValidId(companyId) && isValidId(expenseId) &&
+        allow get: if isValidId(companyId) && isValidId(expenseId) && isCompanyOwnerOrAdmin(companyId);
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(companyId) && isValidId(expenseId) &&
           isValidExpense(incoming()) &&
           incoming().id == expenseId &&
           incoming().companyId == companyId &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          isCompanyOwner(companyId);
-        allow update: if isVerified() && isValidId(companyId) && isValidId(expenseId) &&
+          isCompanyOwnerOrAdmin(companyId) &&
+          matchesParentOwner(companyId, incoming());
+        allow update: if isSignedIn() && isValidId(companyId) && isValidId(expenseId) &&
           isValidExpense(incoming()) &&
           incoming().id == existing().id &&
           incoming().ownerId == existing().ownerId &&
@@ -423,21 +603,22 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'orderId', 'date', 'category', 'description', 'amount', 'paidBy', 'updatedAt'
           ]) &&
-          isCompanyOwner(companyId);
-        allow delete: if isValidId(companyId) && isValidId(expenseId) && isCompanyOwner(companyId);
+          isCompanyOwnerOrAdmin(companyId);
+        allow delete: if isValidId(companyId) && isValidId(expenseId) && isCompanyOwnerOrAdmin(companyId);
       }
 
       // --- Settings Subcollection ---
       match /settings/{settingId} {
-        allow get: if isValidId(companyId) && isValidId(settingId) && isCompanyOwner(companyId);
-        allow list: if isVerified() && existing().ownerId == request.auth.uid;
-        allow create: if isVerified() && isValidId(companyId) && isValidId(settingId) &&
+        allow get: if isValidId(companyId) && isValidId(settingId) && isCompanyOwnerOrAdmin(companyId);
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(companyId) && isValidId(settingId) &&
           isValidSettings(incoming()) &&
           incoming().companyId == companyId &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          isCompanyOwner(companyId);
-        allow update: if isVerified() && isValidId(companyId) && isValidId(settingId) &&
+          isCompanyOwnerOrAdmin(companyId) &&
+          matchesParentOwner(companyId, incoming());
+        allow update: if isSignedIn() && isValidId(companyId) && isValidId(settingId) &&
           isValidSettings(incoming()) &&
           incoming().ownerId == existing().ownerId &&
           incoming().companyId == existing().companyId &&
@@ -445,23 +626,25 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'telegram', 'crms', 'paymentSyncProvider', 'paymentSyncAuto',
-            'lastGlobalPaymentSyncAt', 'managers', 'updatedAt'
+            'lastGlobalPaymentSyncAt', 'managers', 'dictionaries', 'updatedAt'
           ]) &&
-          isCompanyOwner(companyId);
-        allow delete: if false;
+          isCompanyOwnerOrAdmin(companyId);
+        allow delete: if isValidId(companyId) && isValidId(settingId) && isCompanyOwnerOrAdmin(companyId);
       }
 
       // --- SyncLogs Subcollection ---
       match /syncLogs/{logId} {
-        allow get: if isValidId(companyId) && isValidId(logId) && isCompanyOwner(companyId);
-        allow list: if isVerified() && existing().ownerId == request.auth.uid;
-        allow create: if isVerified() && isValidId(companyId) && isValidId(logId) &&
+        allow get: if isValidId(companyId) && isValidId(logId) && isCompanyOwnerOrAdmin(companyId);
+        allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+        allow create: if isSignedIn() && isValidId(companyId) && isValidId(logId) &&
           isValidSyncLog(incoming()) &&
           incoming().id == logId &&
           incoming().companyId == companyId &&
           incoming().createdAt == request.time &&
-          isCompanyOwner(companyId);
-        allow update, delete: if false;
+          isCompanyOwnerOrAdmin(companyId) &&
+          matchesParentOwner(companyId, incoming());
+        allow update: if false;
+        allow delete: if isValidId(companyId) && isValidId(logId) && isCompanyOwnerOrAdmin(companyId);
       }
     }
   }

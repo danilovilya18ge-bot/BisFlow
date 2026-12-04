@@ -11,7 +11,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { AuthUser, BillingCycle, PlanId } from '../types';
-import { PLATFORM_PLANS } from '../data/plans';
+import { usePlatformPlans } from '../data/plans';
 import { formatRub } from '../utils/calculations';
 import heroWorkspaceImg from '../assets/images/hero_bisflow_workspace_1796125443429.jpg';
 import audienceRetailImg from '../assets/images/audience_retail_studio_1796125444376.jpg';
@@ -68,7 +68,7 @@ const FEATURE_MODULES: FeatureModuleSpec[] = [
           'Архивируйте временно недоступные товары в один клик — они не будут мешать менеджеру при сборке новых заказов, но сохранятся в истории.',
       },
     ],
-    previewTitle: 'Каталог · НордКрафт',
+    previewTitle: 'Каталог · Мастерская',
     previewSubtitle: 'Артикул, себестоимость, маржа и остаток',
     previewRows: [
       { col1: 'NC-OAK-120 · Полка дуб 120 см', col2: '9 400 ₽ / себест. 4 200 ₽', col3: '55% · ост. 9 шт', accent: 'emerald' },
@@ -175,7 +175,7 @@ const FEATURE_MODULES: FeatureModuleSpec[] = [
           'Разделяйте покупателей на физлица, B2B-компании, оптовых клиентов и партнёров — фильтруйте базу и оформляйте повторный заказ в 1 клик.',
       },
       {
-        heading: 'Помесячный календарь с загрузкой дня',
+        heading: 'Календарь заказов с загрузкой дня',
         detail:
           'Каждая ячейка календаря показывает число заказов, время сдачи и общую сумму дня — удобно планировать производство и курьеров.',
       },
@@ -209,7 +209,7 @@ const FEATURE_MODULES: FeatureModuleSpec[] = [
           '«Для клиента» — с реквизитами, ИНН, итогами и статусом оплаты. «Сборочный лист» — позиции, количества, адрес и внутренние заметки.',
       },
       {
-        heading: 'Помесячная выгрузка реестра заказов в Excel',
+        heading: 'Выгрузка реестра заказов за месяц в Excel',
         detail:
           'Один клик формирует .xlsx-файл со всеми заказами месяца, суммами, статусами оплат и расходами для бухгалтера или партнёров.',
       },
@@ -257,6 +257,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenAuth,
   onOpenWorkspace,
 }) => {
+  const plans = usePlatformPlans();
   const [activeModuleId, setActiveModuleId] = useState<FeatureModuleId>('catalog');
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -307,12 +308,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               className="hover:text-[#111827] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
               Тарифы
-            </a>
-            <a
-              href="#demo"
-              className="hover:text-[#111827] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
-            >
-              Тестовый доступ
             </a>
           </nav>
 
@@ -378,7 +373,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span aria-hidden="true">·</span>
                 <span>Бесплатный тариф «Старт»</span>
                 <span aria-hidden="true">·</span>
-                <span>Готовая демо-компания</span>
+                <span>Облачное сохранение данных</span>
               </div>
             </div>
 
@@ -686,7 +681,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     : 'text-stone-600 hover:text-[#111827]'
                 }`}
               >
-                Помесячно
+                За месяц
               </button>
               <button
                 type="button"
@@ -704,7 +699,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {/* 3 Plan Cards */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
-            {PLATFORM_PLANS.map((plan) => {
+            {plans.map((plan) => {
               const displayPrice =
                 billingCycle === 'yearly' ? plan.yearlyMonthlyPrice : plan.monthlyPrice;
               const isHighlighted = Boolean(plan.highlighted);
@@ -741,7 +736,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           ? 'Бесплатно навсегда без ограничений по времени'
                           : billingCycle === 'yearly'
                             ? `Оплата за год ${formatRub(displayPrice * 12)} · экономия 20%`
-                            : 'Помесячная оплата · 14 дней бесплатно при старте'}
+                            : 'Оплата за месяц · 14 дней бесплатно при старте'}
                       </div>
                     </div>
 
@@ -845,41 +840,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* Demo & Platform Access Section */}
-      <section id="demo" className="py-12 sm:py-20 bg-[#111827] text-white">
+      {/* Platform Launch CTA Section */}
+      <section className="py-12 sm:py-20 bg-[#111827] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
             <div className="lg:col-span-7 space-y-2.5 sm:space-y-3 min-w-0">
               <div className="text-xs font-semibold text-emerald-400">
-                Быстрая проверка без настройки
+                Запуск за одну минуту
               </div>
               <h2 className="text-xl sm:text-3xl font-bold tracking-tight [text-wrap:balance] leading-tight">
-                Посмотрите BisFlow в действии на готовой тестовой компании
+                Создайте рабочее пространство своей компании в BisFlow
               </h2>
               <p className="text-xs sm:text-sm text-stone-300 leading-relaxed max-w-2xl">
-                Внутри уже настроена компания «НордКрафт» с каталогом из 8 товаров и услуг,
-                действующими заказами, календарём, клиентской базой и книгой расходов. Или
-                зарегистрируйте собственный логин и создайте компанию с нуля за одну минуту.
+                Зарегистрируйтесь по логину и паролю, выберите отрасль и загрузите каталог из Excel.
+                Все аккаунты, заказы, клиенты, календарь и финансовые отчёты автоматически
+                сохраняются в облаке.
               </p>
             </div>
 
             <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-2.5 sm:gap-3 lg:justify-end">
               <button
                 type="button"
-                onClick={() => (currentUser ? onOpenWorkspace() : onOpenAuth('login'))}
+                onClick={() =>
+                  currentUser ? onOpenWorkspace() : onOpenAuth('register', 'start')
+                }
                 className="w-full sm:w-auto px-5 py-3 rounded-md bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 transition-colors inline-flex items-center justify-center gap-2 text-center"
               >
-                <span>{currentUser ? 'Вернуться в кабинет' : 'Войти по логину и паролю'}</span>
+                <span>{currentUser ? 'Вернуться в кабинет' : 'Создать компанию бесплатно'}</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
               </button>
               {!currentUser && (
                 <button
                   type="button"
-                  onClick={() => onOpenAuth('register', 'business')}
+                  onClick={() => onOpenAuth('login')}
                   className="w-full sm:w-auto px-5 py-3 rounded-md border border-white/20 text-white text-sm font-semibold hover:bg-white/10 transition-colors inline-flex items-center justify-center gap-2 text-center"
                 >
                   <Shield className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span>Создать свой аккаунт</span>
+                  <span>Войти в аккаунт</span>
                 </button>
               )}
             </div>

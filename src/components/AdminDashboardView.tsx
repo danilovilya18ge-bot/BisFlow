@@ -3,10 +3,12 @@ import {
   Building2,
   ExternalLink,
   Home,
-  KeyRound,
   LogOut,
+  Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
+  Save,
   Search,
   Shield,
   Trash2,
@@ -21,23 +23,24 @@ import {
   AdminUserSummary,
   AuthUser,
   BillingCycle,
+  PlanDefinition,
   PlanId,
   PlatformRole,
   SubscriptionStatus,
 } from '../types';
 import {
   BILLING_CYCLE_LABELS,
+  getDefaultPlanDefinition,
   PLAN_LABELS,
-  PLATFORM_PLANS,
   SUBSCRIPTION_STATUS_LABELS,
+  usePlatformPlans,
 } from '../data/plans';
 import { formatDateRu, formatRub, INDUSTRY_LABELS } from '../utils/calculations';
 import {
-  adminCreateUser,
   adminDeleteUser,
+  adminSavePlan,
   adminUpdateCompanySubscription,
   adminUpdateUser,
-  changeOwnPassword,
   fetchAdminOverview,
 } from '../utils/apiClient';
 
@@ -65,6 +68,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   onLogout,
   onNotify,
 }) => {
+  const plans = usePlatformPlans();
   const [tab, setTab] = useState<AdminTab>('companies');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -78,25 +82,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<SubscriptionStatus | 'all'>('all');
   const [updatingCompanyId, setUpdatingCompanyId] = useState<string | null>(null);
 
-  // User filters & modals
+  // User filters
   const [userSearch, setUserSearch] = useState('');
-  const [showCreateUser, setShowCreateUser] = useState(false);
-  const [newLogin, setNewLogin] = useState('');
-  const [newName, setNewName] = useState('');
-  const [newEmail, setNewEmail] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [newRole, setNewRole] = useState<PlatformRole>('user');
-  const [creatingUser, setCreatingUser] = useState(false);
-
-  const [resetUserTarget, setResetUserTarget] = useState<AdminUserSummary | null>(null);
-  const [resetPasswordValue, setResetPasswordValue] = useState('');
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
 
-  // Admin own password modal
-  const [showChangePassword, setShowChangePassword] = useState(false);
-  const [curPass, setCurPass] = useState('');
-  const [nextPass, setNextPass] = useState('');
-  const [changingPass, setChangingPass] = useState(false);
+  // Plan editor state
+  const [editingPlan, setEditingPlan] = useState<PlanDefinition | null>(null);
+  const [savingPlan, setSavingPlan] = useState(false);
+  const [planEditorError, setPlanEditorError] = useState<string | null>(null);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -158,55 +152,34 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
   };
 
-  const handleCreateUser = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCreatingUser(true);
-    try {
-      await adminCreateUser({
-        login: newLogin.trim(),
-        name: newName.trim() || newLogin.trim(),
-        email: newEmail.trim(),
-        password: newPassword,
-        role: newRole,
-      });
-      setShowCreateUser(false);
-      setNewLogin('');
-      setNewName('');
-      setNewEmail('');
-      setNewPassword('');
-      setNewRole('user');
-      await loadOverview();
-      onNotify('Пользователь создан', 'success');
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Не удалось создать пользователя', 'error');
-    } finally {
-      setCreatingUser(false);
-    }
-  };
-
   const handleToggleUserActive = async (user: AdminUserSummary) => {
+    setUpdatingUserId(user.id);
     try {
       await adminUpdateUser(user.id, { active: !user.active });
       await loadOverview();
       onNotify(
-        user.active ? `Пользователь ${user.login} заблокирован` : `Пользователь ${user.login} активирован`,
+        user.active
+          ? `Пользователь ${user.login} заблокирован`
+          : `Пользователь ${user.login} активирован`,
         'info'
       );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Ошибка изменения статуса', 'error');
+    } finally {
+      setUpdatingUserId(null);
     }
   };
 
-  const handleResetUserPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!resetUserTarget || resetPasswordValue.length < 6) return;
+  const handleChangeUserRole = async (user: AdminUserSummary, role: PlatformRole) => {
+    setUpdatingUserId(user.id);
     try {
-      await adminUpdateUser(resetUserTarget.id, { password: resetPasswordValue });
-      setResetUserTarget(null);
-      setResetPasswordValue('');
-      onNotify(`Пароль пользователя ${resetUserTarget.login} обновлён`, 'success');
+      await adminUpdateUser(user.id, { role });
+      await loadOverview();
+      onNotify(`Роль пользователя ${user.login} обновлена`, 'success');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Ошибка смены пароля', 'error');
+      onNotify(err instanceof Error ? err.message : 'Ошибка обновления роли', 'error');
+    } finally {
+      setUpdatingUserId(null);
     }
   };
 
@@ -221,20 +194,43 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
   };
 
-  const handleChangeOwnPassword = async (e: React.FormEvent) => {
+  const openPlanEditor = (plan: PlanDefinition) => {
+    setPlanEditorError(null);
+    setEditingPlan({
+      ...plan,
+      features: [...plan.features],
+    });
+  };
+
+  const handleSavePlan = async (e: React.FormEvent) => {
     e.preventDefault();
-    setChangingPass(true);
-    try {
-      await changeOwnPassword(curPass, nextPass);
-      setShowChangePassword(false);
-      setCurPass('');
-      setNextPass('');
-      onNotify('Пароль администратора обновлён', 'success');
-    } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Не удалось изменить пароль', 'error');
-    } finally {
-      setChangingPass(false);
+    if (!editingPlan) return;
+    setPlanEditorError(null);
+    if (!editingPlan.name.trim()) {
+      setPlanEditorError('Укажите название тарифа.');
+      return;
     }
+    if (!editingPlan.audience.trim()) {
+      setPlanEditorError('Укажите описание тарифа.');
+      return;
+    }
+    setSavingPlan(true);
+    try {
+      const saved = await adminSavePlan(editingPlan);
+      setEditingPlan(null);
+      await loadOverview();
+      onNotify(`Тариф «${saved.name}» сохранён и обновлён на всей платформе`, 'success');
+    } catch (err) {
+      setPlanEditorError(err instanceof Error ? err.message : 'Не удалось сохранить тариф');
+    } finally {
+      setSavingPlan(false);
+    }
+  };
+
+  const handleResetEditingPlanToDefault = () => {
+    if (!editingPlan) return;
+    setPlanEditorError(null);
+    setEditingPlan(getDefaultPlanDefinition(editingPlan.id));
   };
 
   const totalCompaniesCount = stats?.totalCompanies || 0;
@@ -276,14 +272,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Обновить</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowChangePassword(true)}
-              className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Пароль</span>
             </button>
             <button
               type="button"
@@ -417,7 +405,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
             <div className="bg-white border border-slate-200 rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
                 <span className="font-semibold text-slate-800">Распределение по тарифам:</span>
-                {PLATFORM_PLANS.map((plan) => {
+                {plans.map((plan) => {
                   const count = stats.planDistribution[plan.id] || 0;
                   const pct =
                     totalCompaniesCount > 0 ? Math.round((count / totalCompaniesCount) * 100) : 0;
@@ -479,7 +467,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 className="px-3 py-2 text-xs border border-slate-200 rounded-md bg-white text-slate-700"
               >
                 <option value="all">Все тарифы</option>
-                {PLATFORM_PLANS.map((p) => (
+                {plans.map((p) => (
                   <option key={p.id} value={p.id}>
                     Тариф: {p.name}
                   </option>
@@ -554,7 +542,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               }
                               className="px-2 py-1 text-xs font-semibold border border-slate-200 rounded bg-white text-slate-800"
                             >
-                              {PLATFORM_PLANS.map((p) => (
+                              {plans.map((p) => (
                                 <option key={p.id} value={p.id}>
                                   {p.name}
                                 </option>
@@ -640,14 +628,9 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-md"
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCreateUser(true)}
-                className="px-3.5 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Добавить пользователя
-              </button>
+              <div className="text-[11px] text-slate-500 px-1 shrink-0">
+                Новые пользователи сохраняются автоматически при регистрации в системе
+              </div>
             </div>
 
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
@@ -674,15 +657,23 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                           </td>
                           <td className="py-3 px-3 text-slate-600">{u.email || '—'}</td>
                           <td className="py-3 px-3 whitespace-nowrap">
-                            <span
-                              className={
-                                u.role === 'platform_admin'
-                                  ? 'font-semibold text-emerald-800'
-                                  : 'text-slate-600'
-                              }
-                            >
-                              {u.role === 'platform_admin' ? 'Владелец платформы' : 'Пользователь'}
-                            </span>
+                            {isSelf ? (
+                              <span className="font-semibold text-emerald-800">
+                                Владелец платформы
+                              </span>
+                            ) : (
+                              <select
+                                disabled={updatingUserId === u.id}
+                                value={u.role}
+                                onChange={(e) =>
+                                  void handleChangeUserRole(u, e.target.value as PlatformRole)
+                                }
+                                className="px-2 py-1 text-xs font-medium border border-slate-200 rounded bg-white text-slate-800"
+                              >
+                                <option value="user">Пользователь</option>
+                                <option value="platform_admin">Владелец платформы</option>
+                              </select>
+                            )}
                           </td>
                           <td className="py-3 px-3">
                             {u.companiesCount > 0 ? (
@@ -728,21 +719,11 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               </div>
                             ) : (
                               <div className="inline-flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setResetUserTarget(u);
-                                    setResetPasswordValue('');
-                                  }}
-                                  className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded"
-                                  title="Сменить пароль"
-                                >
-                                  <KeyRound className="w-3.5 h-3.5" />
-                                </button>
                                 {!isSelf && (
                                   <>
                                     <button
                                       type="button"
+                                      disabled={updatingUserId === u.id}
                                       onClick={() => void handleToggleUserActive(u)}
                                       className="p-1.5 text-slate-500 hover:text-amber-700 hover:bg-amber-50 rounded"
                                       title={u.active ? 'Заблокировать' : 'Разблокировать'}
@@ -782,270 +763,463 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           </div>
         )}
 
-        {/* TAB 3: PLANS OVERVIEW */}
+        {/* TAB 3: PLANS OVERVIEW & EDITOR */}
         {tab === 'plans' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {PLATFORM_PLANS.map((plan) => {
-              const planCompanies = companies.filter((c) => c.plan === plan.id);
-              const activePaying = planCompanies.filter((c) => c.subscriptionStatus === 'active');
-              const planMrr = planCompanies.reduce((sum, c) => sum + c.monthlyFee, 0);
-              return (
-                <div
-                  key={plan.id}
-                  className={`bg-white border rounded-lg p-6 flex flex-col justify-between ${
-                    plan.highlighted ? 'border-emerald-700' : 'border-slate-200'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
-                      <span className="text-sm font-mono font-bold text-slate-900 tabular-nums">
-                        {plan.monthlyPrice === 0
-                          ? 'Бесплатно'
-                          : `${formatRub(plan.monthlyPrice)}/мес`}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1">{plan.audience}</p>
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-4 py-3 text-xs text-slate-600">
+              <span>
+                Изменения цен, лимитов и списка возможностей сохраняются в базе и сразу применяются
+                на главной странице, при регистрации компаний и в настройках подписок.
+              </span>
+            </div>
 
-                    <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
-                      <div>
-                        <div className="text-slate-500">Всего компаний</div>
-                        <div className="text-lg font-bold font-mono tabular-nums text-slate-900 mt-0.5">
-                          {planCompanies.length}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {plans.map((plan) => {
+                const planCompanies = companies.filter((c) => c.plan === plan.id);
+                const activePaying = planCompanies.filter((c) => c.subscriptionStatus === 'active');
+                const planMrr = planCompanies.reduce((sum, c) => sum + c.monthlyFee, 0);
+                return (
+                  <div
+                    key={plan.id}
+                    className={`bg-white border rounded-lg p-6 flex flex-col justify-between ${
+                      plan.highlighted ? 'border-emerald-700' : 'border-slate-200'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
+                            {plan.highlighted && (
+                              <span className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                                Рекомендуемый
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-400">ID: {plan.id}</div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-sm font-mono font-bold text-slate-900 tabular-nums">
+                            {plan.monthlyPrice === 0
+                              ? 'Бесплатно'
+                              : `${formatRub(plan.monthlyPrice)}/мес`}
+                          </div>
+                          {plan.monthlyPrice > 0 && (
+                            <div className="text-[11px] font-mono text-slate-400 tabular-nums">
+                              Год: {formatRub(plan.yearlyMonthlyPrice)}/мес
+                            </div>
+                          )}
                         </div>
                       </div>
-                      <div>
-                        <div className="text-slate-500">MRR тарифа</div>
-                        <div className="text-lg font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
-                          {formatRub(planMrr)}
+                      <p className="text-xs text-slate-500 mt-2">{plan.audience}</p>
+
+                      <div className="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <div className="text-slate-500">Всего компаний</div>
+                          <div className="text-lg font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+                            {planCompanies.length}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-slate-500">MRR тарифа</div>
+                          <div className="text-lg font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
+                            {formatRub(planMrr)}
+                          </div>
+                        </div>
+                        <div className="col-span-2 text-[11px] text-slate-500 leading-relaxed">
+                          Активных подписок: {activePaying.length} · Позиций:{' '}
+                          {plan.maxProducts === null ? 'безлимит' : `до ${plan.maxProducts}`} ·
+                          Заказов/мес:{' '}
+                          {plan.maxOrdersPerMonth === null
+                            ? 'безлимит'
+                            : `до ${plan.maxOrdersPerMonth}`}{' '}
+                          · Сотрудников: до {plan.maxEmployees} · Telegram и интеграции:{' '}
+                          {plan.allowTelegramAndIntegrations ? 'да' : 'нет'}
                         </div>
                       </div>
-                      <div className="col-span-2 text-[11px] text-slate-500">
-                        Активных подписок: {activePaying.length} · Позиций:{' '}
-                        {plan.maxProducts === null ? 'безлимит' : `до ${plan.maxProducts}`} ·
-                        Заказов/мес:{' '}
-                        {plan.maxOrdersPerMonth === null
-                          ? 'безлимит'
-                          : `до ${plan.maxOrdersPerMonth}`}{' '}
-                        · Сотрудников: до {plan.maxEmployees} · Telegram и интеграции:{' '}
-                        {plan.allowTelegramAndIntegrations ? 'да' : 'нет'}
-                      </div>
+
+                      <ul className="mt-5 pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+                        {plan.features.map((f, idx) => (
+                          <li key={`${plan.id}-f-${idx}`} className="leading-snug">
+                            • {f}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mt-6 pt-4 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => openPlanEditor(plan)}
+                        className="w-full py-2 px-3 text-xs font-semibold text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Редактировать тариф
+                      </button>
                     </div>
                   </div>
-
-                  <ul className="mt-5 pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
-                    {plan.features.map((f) => (
-                      <li key={f} className="leading-snug">
-                        • {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
       </main>
 
-      {/* Create User Modal */}
-      {showCreateUser && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900">Новый пользователь платформы</h2>
+      {/* Plan Editor Modal */}
+      {editingPlan && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => {
+            if (!savingPlan) setEditingPlan(null);
+          }}
+        >
+          <div
+            className="w-full max-w-2xl bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Редактирование тарифа «{editingPlan.name}»
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5 font-mono">
+                  Код тарифа: {editingPlan.id}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowCreateUser(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded"
+                disabled={savingPlan}
+                onClick={() => setEditingPlan(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md"
+                aria-label="Закрыть"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateUser} className="p-5 space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Логин *</label>
-                <input
-                  type="text"
-                  required
-                  value={newLogin}
-                  onChange={(e) => setNewLogin(e.target.value)}
-                  placeholder="shop_owner"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Имя</label>
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Анна Петрова"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-600 mb-1">Email</label>
-                <input
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="anna@company.ru"
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+
+            <form onSubmit={handleSavePlan} className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+              {planEditorError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                  {planEditorError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Пароль (от 6 симв.) *
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Название тарифа *
                   </label>
                   <input
-                    type="password"
+                    type="text"
                     required
-                    minLength={6}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
+                    maxLength={60}
+                    value={editingPlan.name}
+                    onChange={(e) =>
+                      setEditingPlan((prev) => (prev ? { ...prev, name: e.target.value } : prev))
+                    }
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Роль</label>
-                  <select
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value as PlatformRole)}
-                    className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md bg-white"
-                  >
-                    <option value="user">Владелец компании</option>
-                    <option value="platform_admin">Администратор</option>
-                  </select>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Макс. число сотрудников *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10000}
+                    required
+                    value={editingPlan.maxEmployees}
+                    onChange={(e) =>
+                      setEditingPlan((prev) =>
+                        prev
+                          ? { ...prev, maxEmployees: Math.max(1, Number(e.target.value) || 1) }
+                          : prev
+                      )
+                    }
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
+                  />
                 </div>
               </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateUser(false)}
-                  className="px-3.5 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-md"
-                >
-                  Отмена
-                </button>
-                <button
-                  type="submit"
-                  disabled={creatingUser}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md"
-                >
-                  {creatingUser ? 'Создаём…' : 'Создать'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
-      {/* Reset User Password Modal */}
-      {resetUserTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900">
-                Сброс пароля: {resetUserTarget.login}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setResetUserTarget(null)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleResetUserPassword} className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Новый пароль (минимум 6 символов)
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Краткое описание (подзаголовок) *
                 </label>
                 <input
-                  type="password"
+                  type="text"
                   required
-                  minLength={6}
-                  autoFocus
-                  value={resetPasswordValue}
-                  onChange={(e) => setResetPasswordValue(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
+                  maxLength={240}
+                  value={editingPlan.audience}
+                  onChange={(e) =>
+                    setEditingPlan((prev) => (prev ? { ...prev, audience: e.target.value } : prev))
+                  }
+                  className="w-full px-3 py-2 text-sm border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
                 />
               </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setResetUserTarget(null)}
-                  className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-md"
-                >
-                  Отмена
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md"
-                >
-                  Обновить пароль
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
-      {/* Own Password Modal */}
-      {showChangePassword && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900">Смена пароля {currentUser.login}</h2>
-              <button
-                type="button"
-                onClick={() => setShowChangePassword(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <form onSubmit={handleChangeOwnPassword} className="p-5 space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Текущий пароль
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={curPass}
-                  onChange={(e) => setCurPass(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Цена за месяц, ₽ (0 = бесплатно)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10000000}
+                    required
+                    value={editingPlan.monthlyPrice}
+                    onChange={(e) =>
+                      setEditingPlan((prev) =>
+                        prev
+                          ? { ...prev, monthlyPrice: Math.max(0, Number(e.target.value) || 0) }
+                          : prev
+                      )
+                    }
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">
+                    Цена при годовой оплате (₽/мес)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10000000}
+                    required
+                    value={editingPlan.yearlyMonthlyPrice}
+                    onChange={(e) =>
+                      setEditingPlan((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              yearlyMonthlyPrice: Math.max(0, Number(e.target.value) || 0),
+                            }
+                          : prev
+                      )
+                    }
+                    className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Новый пароль (от 6 символов)
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={nextPass}
-                  onChange={(e) => setNextPass(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-slate-700">
+                      Лимит позиций в каталоге
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingPlan.maxProducts === null}
+                        onChange={(e) =>
+                          setEditingPlan((prev) =>
+                            prev ? { ...prev, maxProducts: e.target.checked ? null : 50 } : prev
+                          )
+                        }
+                        className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                      />
+                      Безлимит
+                    </label>
+                  </div>
+                  {editingPlan.maxProducts !== null ? (
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000000}
+                      required
+                      value={editingPlan.maxProducts}
+                      onChange={(e) =>
+                        setEditingPlan((prev) =>
+                          prev
+                            ? { ...prev, maxProducts: Math.max(1, Number(e.target.value) || 1) }
+                            : prev
+                        )
+                      }
+                      className="w-full px-3 py-1.5 text-sm font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
+                    />
+                  ) : (
+                    <div className="text-xs font-medium text-emerald-700 py-1.5">
+                      Без ограничений
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/60 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-slate-700">
+                      Лимит заказов в месяц
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={editingPlan.maxOrdersPerMonth === null}
+                        onChange={(e) =>
+                          setEditingPlan((prev) =>
+                            prev
+                              ? { ...prev, maxOrdersPerMonth: e.target.checked ? null : 50 }
+                              : prev
+                          )
+                        }
+                        className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                      />
+                      Безлимит
+                    </label>
+                  </div>
+                  {editingPlan.maxOrdersPerMonth !== null ? (
+                    <input
+                      type="number"
+                      min={1}
+                      max={1000000}
+                      required
+                      value={editingPlan.maxOrdersPerMonth}
+                      onChange={(e) =>
+                        setEditingPlan((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                maxOrdersPerMonth: Math.max(1, Number(e.target.value) || 1),
+                              }
+                            : prev
+                        )
+                      }
+                      className="w-full px-3 py-1.5 text-sm font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
+                    />
+                  ) : (
+                    <div className="text-xs font-medium text-emerald-700 py-1.5">
+                      Без ограничений
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="flex justify-end gap-2 pt-2">
+
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editingPlan.allowTelegramAndIntegrations}
+                    onChange={(e) =>
+                      setEditingPlan((prev) =>
+                        prev
+                          ? { ...prev, allowTelegramAndIntegrations: e.target.checked }
+                          : prev
+                      )
+                    }
+                    className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  />
+                  Telegram-уведомления и интеграции
+                </label>
+
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingPlan.highlighted)}
+                    onChange={(e) =>
+                      setEditingPlan((prev) =>
+                        prev ? { ...prev, highlighted: e.target.checked } : prev
+                      )
+                    }
+                    className="rounded border-slate-300 text-emerald-700 focus:ring-emerald-600"
+                  />
+                  Выделить тариф как рекомендуемый
+                </label>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-slate-800">
+                    Пункты на карточке тарифа ({editingPlan.features.length}/20)
+                  </label>
+                  <button
+                    type="button"
+                    disabled={editingPlan.features.length >= 20}
+                    onClick={() =>
+                      setEditingPlan((prev) =>
+                        prev ? { ...prev, features: [...prev.features, ''] } : prev
+                      )
+                    }
+                    className="px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 rounded inline-flex items-center gap-1 disabled:opacity-40"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Добавить пункт
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {editingPlan.features.map((feat, idx) => (
+                    <div key={`edit-feat-${idx}`} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        maxLength={200}
+                        value={feat}
+                        placeholder="Например: До 10 сотрудников"
+                        onChange={(e) =>
+                          setEditingPlan((prev) => {
+                            if (!prev) return prev;
+                            const next = [...prev.features];
+                            next[idx] = e.target.value;
+                            return { ...prev, features: next };
+                          })
+                        }
+                        className="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-md focus:outline-none focus:border-emerald-700"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingPlan((prev) => {
+                            if (!prev) return prev;
+                            return {
+                              ...prev,
+                              features: prev.features.filter((_, i) => i !== idx),
+                            };
+                          })
+                        }
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded"
+                        title="Удалить пункт"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                  {editingPlan.features.length === 0 && (
+                    <div className="text-xs text-slate-400 italic py-1">
+                      Список пуст. Нажмите «Добавить пункт», чтобы указать возможности тарифа.
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowChangePassword(false)}
-                  className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-md"
+                  disabled={savingPlan}
+                  onClick={handleResetEditingPlanToDefault}
+                  className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md inline-flex items-center gap-1.5"
                 >
-                  Отмена
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Сбросить по умолчанию
                 </button>
-                <button
-                  type="submit"
-                  disabled={changingPass}
-                  className="px-4 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md"
-                >
-                  {changingPass ? 'Сохраняем…' : 'Сохранить'}
-                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={savingPlan}
+                    onClick={() => setEditingPlan(null)}
+                    className="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPlan}
+                    className="px-4 py-2 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {savingPlan ? 'Сохраняем…' : 'Сохранить тариф'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>

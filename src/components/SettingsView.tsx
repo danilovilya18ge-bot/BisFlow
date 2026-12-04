@@ -38,8 +38,8 @@ import {
   getPlanDefinition,
   getPlanMonthlyFee,
   PLAN_LABELS,
-  PLATFORM_PLANS,
   SUBSCRIPTION_STATUS_LABELS,
+  usePlatformPlans,
 } from '../data/plans';
 
 type DictionaryKey = keyof CompanyDictionaries;
@@ -132,6 +132,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onCreateCourier,
   onDeleteCourier,
 }) => {
+  const plans = usePlatformPlans();
   const [name, setName] = useState(company.name);
   const [industry, setIndustry] = useState<CompanyIndustry>(company.industry);
   const [phone, setPhone] = useState(company.phone || '');
@@ -414,14 +415,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {cycle === 'yearly' ? 'За год (−20%)' : 'Помесячно'}
+                {cycle === 'yearly' ? 'За год (−20%)' : 'За месяц'}
               </button>
             ))}
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {PLATFORM_PLANS.map((plan) => {
+          {plans.map((plan) => {
             const isCurrent = company.plan === plan.id;
             const fee = selectedBilling === 'yearly' ? plan.yearlyMonthlyPrice : plan.monthlyPrice;
             return (
