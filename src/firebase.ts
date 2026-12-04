@@ -7,6 +7,7 @@ const app = initializeApp(firebaseConfig);
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+auth.languageCode = 'ru';
 
 export enum OperationType {
   CREATE = 'create',

@@ -4,6 +4,7 @@ import {
   ExternalLink,
   Home,
   LogOut,
+  Mail,
   Pencil,
   Plus,
   RefreshCw,
@@ -42,6 +43,7 @@ import {
   adminUpdateCompanySubscription,
   adminUpdateUser,
   fetchAdminOverview,
+  requestPasswordReset,
 } from '../utils/apiClient';
 
 interface AdminDashboardViewProps {
@@ -191,6 +193,25 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       onNotify('Пользователь и его компании удалены', 'info');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Ошибка удаления пользователя', 'error');
+    }
+  };
+
+  const handleSendPasswordReset = async (user: AdminUserSummary) => {
+    if (!user.email || !user.email.includes('@')) {
+      onNotify('У этого пользователя не указан e-mail для сброса пароля', 'error');
+      return;
+    }
+    setUpdatingUserId(user.id);
+    try {
+      const res = await requestPasswordReset(user.email);
+      onNotify(res.message, 'success');
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Не удалось отправить письмо со ссылкой сброса',
+        'error'
+      );
+    } finally {
+      setUpdatingUserId(null);
     }
   };
 
@@ -719,6 +740,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               </div>
                             ) : (
                               <div className="inline-flex items-center gap-1">
+                                {u.email && u.email.includes('@') && (
+                                  <button
+                                    type="button"
+                                    disabled={updatingUserId === u.id}
+                                    onClick={() => void handleSendPasswordReset(u)}
+                                    className="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded"
+                                    title={`Отправить ссылку смены пароля на ${u.email}`}
+                                  >
+                                    <Mail className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
                                 {!isSelf && (
                                   <>
                                     <button

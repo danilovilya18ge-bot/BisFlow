@@ -57,6 +57,7 @@ import {
   fetchMyCompanies,
   loginWithPassword,
   registerAccount,
+  requestPasswordReset,
   saveClientApi,
   saveOrderApi,
   saveProductApi,
@@ -421,6 +422,8 @@ export function App() {
     showToast('Вы вышли из аккаунта', 'info');
   }, [showToast]);
 
+  const [pwdResetSending, setPwdResetSending] = useState(false);
+
   const handleChangeOwnPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwdError(null);
@@ -435,6 +438,21 @@ export function App() {
       setPwdError(err instanceof Error ? err.message : 'Не удалось изменить пароль');
     } finally {
       setPwdSaving(false);
+    }
+  };
+
+  const handleSendOwnPasswordReset = async () => {
+    if (!currentUser?.email || !currentUser.email.includes('@')) return;
+    setPwdError(null);
+    setPwdResetSending(true);
+    try {
+      const res = await requestPasswordReset(currentUser.email);
+      setPasswordModalOpen(false);
+      showToast(res.message, 'success');
+    } catch (err) {
+      setPwdError(err instanceof Error ? err.message : 'Не удалось отправить ссылку сброса');
+    } finally {
+      setPwdResetSending(false);
     }
   };
 
@@ -1495,6 +1513,20 @@ export function App() {
               {pwdError && (
                 <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-xs text-rose-700">
                   {pwdError}
+                </div>
+              )}
+              {currentUser.email && currentUser.email.includes('@') && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    disabled={pwdResetSending}
+                    onClick={() => void handleSendOwnPasswordReset()}
+                    className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline disabled:opacity-60 text-left"
+                  >
+                    {pwdResetSending
+                      ? 'Отправляем письмо…'
+                      : `Отправить ссылку для смены пароля на ${currentUser.email}`}
+                  </button>
                 </div>
               )}
               <div className="flex justify-end gap-2 pt-2">

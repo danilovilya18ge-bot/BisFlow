@@ -45,7 +45,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const [forgotEmail, setForgotEmail] = useState('');
@@ -77,17 +76,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
 
     if (mode === 'register') {
+      const cleanEmailLogin = login.trim().toLowerCase();
+      if (!cleanEmailLogin || !EMAIL_RE.test(cleanEmailLogin)) {
+        setError('Укажите корректный e-mail — он нужен для входа и восстановления пароля.');
+        return;
+      }
       if (password.length < 6) {
         setError('Пароль должен содержать минимум 6 символов.');
         return;
       }
       if (password !== confirmPassword) {
         setError('Пароли не совпадают.');
-        return;
-      }
-      const cleanEmail = email.trim().toLowerCase();
-      if (cleanEmail && !EMAIL_RE.test(cleanEmail)) {
-        setError('Укажите корректный контактный e-mail или оставьте поле пустым.');
         return;
       }
     }
@@ -97,11 +96,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (mode === 'login') {
         await onLogin(login.trim(), password);
       } else {
+        const cleanEmailLogin = login.trim().toLowerCase();
         await onRegister({
-          login: login.trim(),
+          login: cleanEmailLogin,
           password,
-          name: name.trim() || login.trim(),
-          email: email.trim().toLowerCase() || undefined,
+          name: name.trim() || cleanEmailLogin.split('@')[0],
+          email: cleanEmailLogin,
           preferredPlan: selectedPlan,
         });
       }
@@ -269,69 +269,51 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {mode === 'login' ? 'Логин или e-mail *' : 'Логин или e-mail для входа *'}
+                  {mode === 'login' ? 'E-mail или логин *' : 'E-mail для входа и восстановления *'}
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  {mode === 'register' ? (
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  ) : (
+                    <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  )}
                   <input
-                    type="text"
+                    type={mode === 'register' ? 'email' : 'text'}
                     required
                     autoFocus
                     maxLength={80}
-                    autoComplete="username"
+                    autoComplete={mode === 'register' ? 'email' : 'username'}
                     value={login}
                     onChange={(e) => setLogin(e.target.value)}
                     placeholder={
                       mode === 'login'
-                        ? 'Например: nord_shop или owner@company.ru'
-                        : 'Латиница (nord_shop) или e-mail'
+                        ? 'owner@company.ru или ваш логин'
+                        : 'owner@company.ru'
                     }
                     className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-700"
                   />
                 </div>
                 {mode === 'register' && (
                   <p className="text-[11px] text-slate-500 mt-1">
-                    Минимум 3 символа: латинские буквы, цифры, точка, дефис, подчёркивание или ваш
-                    e-mail.
+                    На этот адрес при необходимости придёт ссылка для смены пароля.
                   </p>
                 )}
               </div>
 
               {mode === 'register' && (
-                <>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                      Ваше имя
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={120}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Иван Смирнов"
-                      className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-700"
-                    />
-                  </div>
-                  {!login.includes('@') && (
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                        Контактный e-mail (необязательно)
-                      </label>
-                      <div className="relative">
-                        <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                          type="email"
-                          maxLength={160}
-                          autoComplete="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          placeholder="owner@company.ru"
-                          className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-700"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Ваше имя
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Иван Смирнов"
+                    className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-700"
+                  />
+                </div>
               )}
 
               <div>

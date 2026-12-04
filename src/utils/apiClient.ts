@@ -135,6 +135,11 @@ function formatFirebaseAuthError(err: unknown): Error {
       return new Error('Учётная запись отключена администратором.');
     case 'auth/requires-recent-login':
       return new Error('Для смены пароля выйдите и войдите заново.');
+    case 'auth/unauthorized-continue-uri':
+    case 'auth/invalid-continue-uri':
+      return new Error(
+        'Домен сайта не добавлен в список разрешённых в Firebase Console (Authentication → Settings → Authorized domains).'
+      );
     default:
       return err instanceof Error ? err : new Error('Не удалось выполнить авторизацию.');
   }
@@ -688,11 +693,37 @@ export async function requestPasswordReset(email: string): Promise<{ message: st
   if (!cleanEmail || !EMAIL_RE.test(cleanEmail)) {
     throw new Error('Укажите корректный e-mail, на который был зарегистрирован аккаунт.');
   }
+  auth.languageCode = 'ru';
+  const continueUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : undefined;
+
   try {
-    await sendPasswordResetEmail(auth, cleanEmail);
+    if (continueUrl) {
+      try {
+        await sendPasswordResetEmail(auth, cleanEmail, {
+          url: continueUrl,
+          handleCodeInApp: false,
+        });
+      } catch (innerErr) {
+        const code = (innerErr as { code?: string })?.code || '';
+        if (
+          code === 'auth/unauthorized-continue-uri' ||
+          code === 'auth/invalid-continue-uri' ||
+          code === 'auth/missing-continue-uri'
+        ) {
+          await sendPasswordResetEmail(auth, cleanEmail);
+        } else {
+          throw innerErr;
+        }
+      }
+    } else {
+      await sendPasswordResetEmail(auth, cleanEmail);
+    }
+
     return {
-      message:
-        'Если аккаунт с таким e-mail зарегистрирован, письмо со ссылкой для сброса пароля отправлено на указанную почту.',
+      message: `Если аккаунт ${cleanEmail} зарегистрирован, письмо со ссылкой для смены пароля отправлено. Если письма нет 1–2 минуты, проверьте папку «Спам».`,
     };
   } catch (err) {
     throw formatFirebaseAuthError(err);
